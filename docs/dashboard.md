@@ -10,7 +10,7 @@ A web page that shows, for each streamer, your balance, a chart of points over t
 }
 ```
 
-It is on by default at <http://localhost:5000>. Set `enabled` to `false` to turn it off; history is then no longer recorded either.
+It is on by default at <http://localhost:5000>. Set `enabled` to `false` to turn it off; history is then no longer recorded either. A change to these settings is [picked up while the miner runs](configuration.md#changing-settings-while-the-miner-runs): the page moves to the new address, or stops.
 
 ## Reaching it from another machine
 
@@ -24,7 +24,7 @@ The environment variable `TCPM_DASHBOARD_ADDR` (for example `0.0.0.0:8080`) over
 
 History is stored in the `analytics/` folder as plain JSONL files, per streamer. A balance snapshot is added every 5 minutes, and each gain, bet and claim as it happens.
 
-Every bet is also kept in `analytics/bets.jsonl` once its result is known: the strategy, the stake, how the voters and the pool stood, and what it won or lost. Under the activity log, **Bets by strategy** adds them up, so you can see whether a strategy is actually earning points.
+Every bet is also kept in `analytics/bets.jsonl` once its result is known: the strategy, the stake, how the voters and the pool stood, and what it won or lost. Under the activity log, **Bets by strategy** adds them up, so you can see whether a strategy is actually earning points, and **Latest bets** lists the newest ones: what was bet on, the stake and how it came out. A streamer's name there opens that streamer.
 
 - To reset one streamer, delete their files in `analytics/`.
 - To start over, delete the folder.
