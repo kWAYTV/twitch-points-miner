@@ -2,10 +2,17 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 14px/20px var(--sans); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; transition: background-color .14s var(--ease), color .14s var(--ease); }
-:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; border-radius: 4px; }
 h1, h2, h3, dl, dd, ul { margin: 0; padding: 0; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-weight: 500; }
+.num { font-family: var(--fig); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .up { color: var(--up); } .down { color: var(--down); }
 .lbl { font-size: 12px; line-height: 16px; color: var(--muted); }
+kbd { display: inline-block; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid var(--hair); border-bottom-width: 2px; border-radius: 4px; background: var(--card); color: var(--ink2); font: 11px/16px var(--mono); text-align: center; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); opacity: .5; }
+.on > .dot, .dot.on { background: var(--online); border-color: var(--online); opacity: 1; }
+/* A dotted leader carries the eye from a name to its figure, as in a ledger. */
+.lead, .stats dt::after { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--muted); opacity: .55; }
 
-.app { display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100dvh; }
+.app { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: 100dvh; }

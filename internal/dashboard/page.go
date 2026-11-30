@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"io/fs"
 	"net/http"
 	"strings"
 )
@@ -23,7 +24,7 @@ var pageStyles = []string{
 	"streamers.css",
 	"balance.css",
 	"activity.css",
-	"bets.css",
+	"tables.css",
 	"phone.css",
 }
 
@@ -40,7 +41,9 @@ var pageScripts = []string{
 	"balance.js",
 	"legend.js",
 	"activity.js",
+	"channels.js",
 	"bets.js",
+	"keys.js",
 	"chart-scale.js",
 	"chart.js",
 	"chart-hover.js",
@@ -60,9 +63,14 @@ var (
 )
 
 func buildPage() []byte {
-	page := readWeb("web/page/index.html")
-	page = inline(page, "/*styles*/", readWebFiles("web/styles/", pageStyles))
-	page = inline(page, "/*scripts*/", readWebFiles("web/scripts/", pageScripts))
+	return buildPageFrom(web)
+}
+
+// buildPageFrom puts the page together from the folder that holds "web".
+func buildPageFrom(files fs.FS) []byte {
+	page := readWeb(files, "web/page/index.html")
+	page = inline(page, "/*styles*/", readWebFiles(files, "web/styles/", pageStyles))
+	page = inline(page, "/*scripts*/", readWebFiles(files, "web/scripts/", pageScripts))
 	return page
 }
 
@@ -78,16 +86,16 @@ func inline(page []byte, marker string, files [][]byte) []byte {
 	return bytes.Replace(page, []byte(marker), bytes.Join(parts, []byte("\n")), 1)
 }
 
-func readWebFiles(dir string, names []string) [][]byte {
+func readWebFiles(from fs.FS, dir string, names []string) [][]byte {
 	var files [][]byte
 	for _, name := range names {
-		files = append(files, readWeb(dir+name))
+		files = append(files, readWeb(from, dir+name))
 	}
 	return files
 }
 
-func readWeb(name string) []byte {
-	data, err := web.ReadFile(name)
+func readWeb(from fs.FS, name string) []byte {
+	data, err := fs.ReadFile(from, name)
 	if err != nil {
 		panic("dashboard: " + err.Error())
 	}
@@ -102,6 +110,11 @@ func etagMatches(ifNoneMatch, etag string) bool {
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
+	if s.files != nil {
+		h.Set("Cache-Control", "no-store")
+		_, _ = w.Write(buildPageFrom(s.files))
+		return
+	}
 	h.Set("Cache-Control", "no-cache")
 	h.Set("ETag", indexETag)
 	h.Set("Vary", "Accept-Encoding")

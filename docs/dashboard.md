@@ -1,6 +1,17 @@
 # Dashboard
 
-A web page that shows, for each streamer, your balance, a chart of points over time with the events behind it, and an activity log. It refreshes itself every 45 seconds and works on a phone.
+A web page that opens on all your channels together: the total balance, a chart of it over time, and each channel's balance with how far it moved in the range, the one that gained most first. Pick a channel to see its own balance, its chart with the events behind it, and its activity log. The page refreshes itself every 45 seconds and works on a phone.
+
+Every view has its own address, such as `http://localhost:5000/#some_channel`, so it can be bookmarked.
+
+| Key | Does |
+|---|---|
+| `/` | Filter the channels. |
+| `J`, `K` | Next and previous channel. |
+| `A` | All channels. |
+| `1`, `2`, `3`, `4` | The last 24 hours, 7 days, 30 days, all time. |
+| `T` | Light or dark. |
+| `?` | Show these keys on the page. |
 
 ```json
 "dashboard": {
@@ -24,7 +35,7 @@ The environment variable `TCPM_DASHBOARD_ADDR` (for example `0.0.0.0:8080`) over
 
 History is stored in the `analytics/` folder as plain JSONL files, per streamer. A balance snapshot is added every 5 minutes, and each gain, bet and claim as it happens.
 
-Every bet is also kept in `analytics/bets.jsonl` once its result is known: the strategy, the stake, how the voters and the pool stood, and what it won or lost. Under the activity log, **Bets by strategy** adds them up, so you can see whether a strategy is actually earning points, and **Latest bets** lists the newest ones: what was bet on, the stake and how it came out. A streamer's name there opens that streamer.
+Every bet is also kept in `analytics/bets.jsonl` once its result is known: the strategy, the stake, how the voters and the pool stood, and what it won or lost. With all channels shown, **Bets by strategy** adds them up, so you can see whether a strategy is actually earning points, and **Latest bets** lists the newest ones: what was bet on, the stake and how it came out. A channel's name there opens that channel, and a channel's own page lists the latest bets placed on it.
 
 - To reset one streamer, delete their files in `analytics/`.
 - To start over, delete the folder.
@@ -34,10 +45,11 @@ The dashboard shows real streamer names even with `anonymize_logs` on; that opti
 
 ## JSON API
 
-The page reads three endpoints, which you can use yourself:
+The page reads four endpoints, which you can use yourself. The **JSON** link at the top of the page opens the one behind the view you are looking at.
 
 | Request | Returns |
 |---|---|
 | `GET /api/streamers` | Every streamer with their current balance. |
+| `GET /api/overview?range=24h` | The total balance of all streamers as a series, and each streamer's balance with its change in the range, the largest gain first. `range` as below. |
 | `GET /api/bets` | How each bet strategy has done over every settled bet, and the 50 newest bets with the figures they were decided from. |
 | `GET /api/streamer/{name}?range=24h` | One streamer's balance series and events. `range` is `24h` (default), `7d`, `30d` or `all`. |

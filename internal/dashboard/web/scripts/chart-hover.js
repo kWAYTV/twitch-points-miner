@@ -4,20 +4,20 @@ function drawHover() {
   octx.clearRect(0, 0, W, H);
   const hv = state.hover;
   if (!hv || !geo) { tip.hidden = true; return; }
-  const c = colors(), { Y, x0, x1, y0, base, d, slots, sw } = geo;
+  const c = colors(), { Y, x0, x1, y0, base, d, slots, sw, laneUp, laneDown } = geo;
   const px = Math.min(x1, Math.max(x0, hv.x));
   const t = d.from + (px - x0) / (x1 - x0) * (d.to - d.from);
   const sample = sampleAt(d.series, t), v = sample ? sample.value : null;
   const i = Math.min(slots.length - 1, Math.floor((px - x0) / sw)), slot = slots[i];
   // Every event of the hovered time slot shares the tooltip, newest six shown.
   const shown = slot ? slot.ev.slice(-6) : [], extra = slot ? slot.ev.length - shown.length : 0;
-  if (slot) { octx.fillStyle = c.hover; octx.fillRect(Math.round(x0 + i * sw), base - LANE_UP - 4, Math.round(sw), LANE_UP + LANE_DOWN + 8); }
+  if (slot) { octx.fillStyle = c.hover; octx.fillRect(Math.round(x0 + i * sw), base - laneUp - 4, Math.round(sw), laneUp + laneDown + 8); }
   octx.strokeStyle = c.muted; octx.lineWidth = 1; octx.globalAlpha = .6;
-  octx.beginPath(); octx.moveTo(Math.round(px) + .5, y0); octx.lineTo(Math.round(px) + .5, base + LANE_DOWN); octx.stroke();
+  octx.beginPath(); octx.moveTo(Math.round(px) + .5, y0); octx.lineTo(Math.round(px) + .5, base + laneDown); octx.stroke();
   octx.globalAlpha = 1;
   if (v !== null) {
     octx.beginPath(); octx.arc(px, Y(v), 4.5, 0, Math.PI * 2);
-    octx.fillStyle = c.line; octx.fill(); octx.strokeStyle = c.card; octx.lineWidth = 2; octx.stroke();
+    octx.fillStyle = c.line; octx.fill(); octx.strokeStyle = c.page; octx.lineWidth = 2; octx.stroke();
   }
   const kids = [el('div', { className: 'v num', textContent: v === null ? 'No data' : fmt(v) })];
   if (sample && sample.prev !== null && sample.prev !== v) {

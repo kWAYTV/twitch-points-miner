@@ -68,6 +68,12 @@ func NewStore(dir string) (*Store, error) {
 	return newStore(dir, time.Now)
 }
 
+// NewStoreAt is NewStore with a clock of the caller's, for filling a store
+// with history that did not happen just now.
+func NewStoreAt(dir string, now func() time.Time) (*Store, error) {
+	return newStore(dir, now)
+}
+
 func newStore(dir string, now func() time.Time) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err

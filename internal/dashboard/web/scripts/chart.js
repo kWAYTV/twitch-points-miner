@@ -1,4 +1,4 @@
-// Balance line and the event lane beneath it.
+// Balance line and, for one channel, the event lane beneath it.
 const plot = $('plot'), cv = $('cv'), ov = $('ov'), tip = $('tip');
 const ctx = cv.getContext('2d'), octx = ov.getContext('2d');
 let geo = null, W = 0, H = 0, DPR = 1;
@@ -10,6 +10,7 @@ function fit() {
 }
 // The balance line has the plot to itself. Events sit in a lane underneath, counted per
 // time slot: positive and neutral ones rise from the baseline, negative ones hang below.
+// All channels together have no events of their own, and so no lane.
 const LANE_UP = 28, LANE_DOWN = 14, SLOT = 8;
 // The base canvas is redrawn only when data, size or theme change. Pointer movement
 // repaints the small overlay canvas alone.
@@ -26,11 +27,12 @@ function draw() {
     drawHover();
     return;
   }
-  const S = d.series, y0 = 8, base = H - 28 - LANE_DOWN, y1 = base - LANE_UP - 20;
+  const lane = !d.channels, laneUp = lane ? LANE_UP : 0, laneDown = lane ? LANE_DOWN : 0;
+  const S = d.series, y0 = 8, base = H - 28 - laneDown, y1 = base - laneUp - (lane ? 20 : 0);
   const pad = Math.max(1, (d.stats.max - d.stats.min) * 0.12);
   const yt = niceTicks(d.stats.min - pad, d.stats.max + pad, 4), yf = axisFormat(yt);
   const lo = yt[0], hi = yt[yt.length - 1];
-  const x0 = Math.ceil(Math.max(ctx.measureText('Events').width, ...yt.map(v => ctx.measureText(yf(v)).width))) + 12, x1 = W - 8;
+  const x0 = Math.ceil(Math.max(lane ? ctx.measureText('Events').width : 0, ...yt.map(v => ctx.measureText(yf(v)).width))) + 12, x1 = W - 8;
   const span = Math.max(1, d.to - d.from);
   const X = t => x0 + (t - d.from) / span * (x1 - x0), Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0);
 
@@ -42,15 +44,14 @@ function draw() {
     ctx.moveTo(x0, y); ctx.lineTo(x1, y);
     ctx.fillText(yf(v), x0 - 12, y);
   }
-  ctx.moveTo(x0, base + .5); ctx.lineTo(x1, base + .5);
+  if (lane) { ctx.moveTo(x0, base + .5); ctx.lineTo(x1, base + .5); }
   ctx.stroke();
-  ctx.fillStyle = c.muted;
-  ctx.fillText('Events', x0 - 12, base);
+  if (lane) { ctx.fillStyle = c.muted; ctx.fillText('Events', x0 - 12, base); }
   const tt = timeTicks(d.from, d.to, Math.max(2, Math.floor((x1 - x0) / 130)));
   ctx.fillStyle = c.ink2; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   for (const t of tt.t) {
     const x = X(t);
-    if (x >= x0 + 24 && x <= x1 - 24) ctx.fillText(timeLabel(t, tt.step), x, base + LANE_DOWN + 10);
+    if (x >= x0 + 24 && x <= x1 - 24) ctx.fillText(timeLabel(t, tt.step), x, base + laneDown + 10);
   }
 
   // Step line: a balance holds until the next sample.
@@ -64,11 +65,11 @@ function draw() {
   ctx.fillStyle = c.wash; ctx.fill();
   // The current balance, where the line ends.
   ctx.beginPath(); ctx.arc(x1, lastY, 3.5, 0, Math.PI * 2);
-  ctx.fillStyle = c.line; ctx.fill(); ctx.strokeStyle = c.card; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = c.line; ctx.fill(); ctx.strokeStyle = c.page; ctx.lineWidth = 2; ctx.stroke();
 
   // Event lane.
   const n = Math.max(1, Math.floor((x1 - x0) / SLOT)), sw = (x1 - x0) / n, slots = new Array(n).fill(null);
-  for (const e of shownEvents(d)) {
+  for (const e of lane ? shownEvents(d) : []) {
     const i = Math.min(n - 1, Math.max(0, Math.floor((X(e.t) - x0) / sw)));
     const slot = slots[i] || (slots[i] = { pos: 0, neu: 0, neg: 0, ev: [] });
     slot[EV[e.type].tone]++; slot.ev.push(e);
@@ -86,6 +87,6 @@ function draw() {
     if (hn) { ctx.fillStyle = c.neu; ctx.fillRect(x, base - hp - hn, w, hn); }
     if (hd) { ctx.fillStyle = c.down; ctx.fillRect(x, base + 1, w, hd); }
   }
-  geo = { Y, x0, x1, y0, y1, base, d, slots, sw };
+  geo = { Y, x0, x1, y0, y1, base, d, slots, sw, laneUp, laneDown };
   drawHover();
 }

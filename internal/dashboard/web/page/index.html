@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Channel Points Miner</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13h4V9h4V5h4' fill='none' stroke='%239146ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13l7.8-7.8M6 3.5q6.5 0 6.5 6.5' fill='none' stroke='%23c9982b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
 // Theme is set before first paint so the page never flashes the wrong one.
 (function () {
@@ -19,39 +19,47 @@
 </head>
 <body>
 <div class="app">
-  <aside class="side" aria-label="Streamers">
+  <aside class="side" aria-label="Channels">
     <div class="brand">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h4V9h4V5h4"/></svg>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 13l7.8-7.8M6 3.5q6.5 0 6.5 6.5"/></svg>
       <h1>Channel Points Miner</h1>
     </div>
-    <div class="totals">
-      <div class="lbl">Total balance</div>
-      <div class="fig num" id="t-points">–</div>
-      <dl>
-        <div><dt>This session</dt><dd class="num" id="t-gain">–</dd></div>
-        <div><dt>Online</dt><dd class="num" id="t-online">–</dd></div>
-      </dl>
+    <button id="all" type="button" class="row"><span class="nm">All channels</span><span class="lead"></span><span class="val num" id="t-points">–</span></button>
+    <div class="listhead">
+      <span class="lbl" id="t-count">Channels</span>
+      <div class="sorts" role="group" aria-label="Sort channels">
+        <button type="button" data-sort="points">Balance</button>
+        <button type="button" data-sort="gain">Session</button>
+        <button type="button" data-sort="name">Name</button>
+      </div>
     </div>
     <div class="filter">
-      <input id="q" type="search" placeholder="Filter" aria-label="Filter streamers" autocomplete="off" spellcheck="false">
+      <input id="q" type="search" placeholder="Filter" aria-label="Filter channels" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">/</kbd>
     </div>
-    <div class="sorts" role="group" aria-label="Sort streamers">
-      <button type="button" data-sort="points">Balance</button>
-      <button type="button" data-sort="gain">Session</button>
-      <button type="button" data-sort="name">Name</button>
-    </div>
     <ul id="list"><li class="empty">Loading</li></ul>
+    <dl id="keys" hidden>
+      <div><dt>Filter channels</dt><dd><kbd>/</kbd></dd></div>
+      <div><dt>Next, previous channel</dt><dd><kbd>J</kbd> <kbd>K</kbd></dd></div>
+      <div><dt>All channels</dt><dd><kbd>A</kbd></dd></div>
+      <div><dt>24h, 7d, 30d, all time</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dd></div>
+      <div><dt>Light or dark</dt><dd><kbd>T</kbd></dd></div>
+      <div><dt>These shortcuts</dt><dd><kbd>?</kbd></dd></div>
+    </dl>
     <div class="foot">
       <span id="status" class="num" role="status"></span>
-      <button id="theme" type="button"></button>
+      <span class="footact">
+        <button id="keys-b" type="button" aria-expanded="false" aria-controls="keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><kbd>?</kbd></button>
+        <button id="theme" type="button"></button>
+      </span>
     </div>
   </aside>
   <main class="main">
     <div class="wrap">
       <div class="bar">
-        <a id="d-name" target="_blank" rel="noopener">–</a>
+        <h2><a id="d-name" target="_blank" rel="noopener">–</a></h2>
         <span id="d-state"></span>
+        <a id="d-json" class="json" target="_blank" rel="noopener" title="This view as JSON, from the dashboard's API">JSON</a>
         <div class="ranges" role="group" aria-label="Date range">
           <button type="button" data-range="24h">24h</button>
           <button type="button" data-range="7d">7d</button>
@@ -61,17 +69,13 @@
       </div>
       <div class="hero">
         <div>
-          <div class="lbl">Balance</div>
+          <div class="lbl" id="d-label">Balance</div>
           <div id="d-points" class="num">–</div>
           <div id="d-delta"></div>
         </div>
-        <dl class="stats">
-          <div><dt class="lbl" id="s-low-l">Low</dt><dd class="num" id="s-low">–</dd></div>
-          <div><dt class="lbl" id="s-high-l">High</dt><dd class="num" id="s-high">–</dd></div>
-          <div><dt class="lbl">This session</dt><dd class="num" id="s-session">–</dd></div>
-        </dl>
+        <dl class="stats" id="d-stats"></dl>
       </div>
-      <section class="card" aria-label="Balance over time">
+      <section class="card" aria-label="Points over time">
         <div class="plot" id="plot">
           <canvas id="cv" role="img" aria-label="Channel points over time"></canvas>
           <canvas id="ov" aria-hidden="true"></canvas>
@@ -79,23 +83,34 @@
         </div>
         <div class="legend" id="legend" aria-label="Event types, click to show or hide"></div>
       </section>
-      <section class="logsec" aria-labelledby="log-h">
-        <div class="loghead"><h2 id="log-h">Activity</h2><span class="lbl num" id="log-n"></span></div>
+      <section class="logsec" id="channels" aria-labelledby="ch-h" hidden>
+        <div class="loghead"><h3 id="ch-h">Channels</h3><span class="lbl" id="ch-n"></span></div>
+        <div class="scroll">
+          <table class="bt ranked">
+            <thead><tr><th scope="col">Channel</th><th scope="col">Balance</th><th scope="col" id="ch-col">Change</th><th class="meter" aria-hidden="true"></th></tr></thead>
+            <tbody id="ch-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="logsec" id="activity" aria-labelledby="log-h" hidden>
+        <div class="loghead"><h3 id="log-h">Activity</h3><span class="lbl" id="log-n"></span></div>
         <ul id="log"></ul>
         <button id="more" class="more" type="button" hidden></button>
       </section>
       <section class="logsec" id="bets" aria-labelledby="bets-h" hidden>
-        <div class="loghead"><h2 id="bets-h">Bets by strategy</h2><span class="lbl num" id="bets-n"></span></div>
-        <div class="betscroll">
+        <div class="loghead"><h3 id="bets-h">Bets by strategy</h3><span class="lbl" id="bets-n"></span></div>
+        <div class="scroll">
           <table class="bt">
             <thead><tr><th scope="col">Strategy</th><th scope="col">Bets</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Refunded</th><th scope="col">Win rate</th><th scope="col">Staked</th><th scope="col">Net</th></tr></thead>
             <tbody id="bets-rows"></tbody>
           </table>
         </div>
-        <h3 class="subhead" id="recent-h">Latest bets</h3>
-        <div class="betscroll">
-          <table class="bt" aria-labelledby="recent-h">
-            <thead><tr><th scope="col">Settled</th><th scope="col" class="l">Streamer</th><th scope="col" class="l">Prediction</th><th scope="col" class="l">Bet on</th><th scope="col" class="l">Strategy</th><th scope="col">Stake</th><th scope="col" class="l">Result</th><th scope="col">Net</th></tr></thead>
+      </section>
+      <section class="logsec" id="recent" aria-labelledby="recent-h" hidden>
+        <div class="loghead"><h3 id="recent-h">Latest bets</h3><span class="lbl" id="recent-n"></span></div>
+        <div class="scroll">
+          <table class="bt">
+            <thead><tr><th scope="col">Settled</th><th scope="col" class="l" id="recent-who">Channel</th><th scope="col" class="l">Prediction</th><th scope="col" class="l">Bet on</th><th scope="col" class="l">Strategy</th><th scope="col">Stake</th><th scope="col" class="l">Result</th><th scope="col">Net</th></tr></thead>
             <tbody id="recent-rows"></tbody>
           </table>
         </div>

@@ -1,21 +1,25 @@
+/* Graphite neutrals, and one accent: the gold of what the miner digs up. It marks
+   the balance line and what is selected by keyboard, and nothing else. Figures are
+   set in the system's DIN face, the lettering of gauges and number plates. */
 :root {
   color-scheme: light;
-  --side: #f4f4f5; --page: #fafafa; --card: #ffffff; --raised: #e7e7e9; --hover: rgba(23,23,23,.045);
-  --ink: #171717; --ink2: #525252; --muted: #6b6b6b;
-  --hair: rgba(23,23,23,.09); --grid: rgba(23,23,23,.07);
-  --line: #772ce8; --wash: rgba(119,44,232,.06);
-  --up: #15803d; --down: #dc2626; --neu: #8a6a12; --online: #16a34a;
+  --side: #f3f3f4; --page: #fbfbfb; --card: #ffffff; --raised: #e6e6e9; --hover: rgba(20,20,22,.05);
+  --ink: #161617; --ink2: #4d4d54; --muted: #6a6a72;
+  --hair: rgba(20,20,22,.1); --grid: rgba(20,20,22,.07);
+  --line: #8a6200; --wash: rgba(138,98,0,.07);
+  --up: #17753a; --down: #c42b2b; --neu: #6a6a72; --online: #1a8f47;
   --float: 0 8px 24px rgba(0,0,0,.08);
   --sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --fig: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --side: #0f0f10; --page: #141415; --card: #19191b; --raised: #232325; --hover: rgba(237,237,237,.05);
-  --ink: #ededed; --ink2: #a1a1a6; --muted: #85858b;
-  --hair: rgba(237,237,237,.08); --grid: rgba(237,237,237,.06);
-  --line: #a970ff; --wash: rgba(169,112,255,.07);
-  --up: #4cc38a; --down: #e5484d; --neu: #e0b15a; --online: #4cc38a;
+  --side: #0e0e0f; --page: #131314; --card: #1b1b1d; --raised: #252528; --hover: rgba(236,236,238,.05);
+  --ink: #ededee; --ink2: #a8a8af; --muted: #86868e;
+  --hair: rgba(236,236,238,.1); --grid: rgba(236,236,238,.06);
+  --line: #e0b040; --wash: rgba(224,176,64,.07);
+  --up: #4cc38a; --down: #ec5d5e; --neu: #86868e; --online: #4cc38a;
   --float: 0 8px 24px rgba(0,0,0,.4);
 }

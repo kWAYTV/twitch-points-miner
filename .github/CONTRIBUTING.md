@@ -13,6 +13,8 @@ git config core.hooksPath ci/hooks    # once per clone: run it automatically
 - `commit-msg` checks the message is a conventional commit.
 - `pre-push` runs `ci/check.sh`, the same checks CI runs.
 
+To work on the dashboard page, run `go run ./cmd/dashboard-preview` and open <http://127.0.0.1:5001>. It serves the page with a month of made-up history, with no miner or Twitch account, and reads the files in `internal/dashboard/web` on every request: save, reload, look.
+
 CI runs four jobs side by side: lint, the tests (race detector, random order), a build of every released platform, and the Docker image. Each job has a time budget. Do not retry a failing check, skip or loosen one, or raise a budget without a measured reason.
 
 ## Commit messages and releases
@@ -35,6 +37,7 @@ Folders are named after what the code is about, and each file has one job.
 | Folder | What it holds |
 |---|---|
 | `cmd/twitch-miner` | The entry point: paths, console setup and `config.json` loading. |
+| `cmd/dashboard-preview` | The dashboard on made-up history, for working on the page. Not part of a release. |
 | `internal/miner` | The session, choosing who to watch, watch streaks, points, presence and identity repair. |
 | `internal/streak` | Watch-streak rules that stand on their own, and the warm-start cache. |
 | `internal/drops` | Claiming drops and reporting their progress. |

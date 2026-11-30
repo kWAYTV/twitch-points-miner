@@ -1,0 +1,20 @@
+.scroll { overflow-x: auto; }
+.bt { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.bt th, .bt td { padding: 8px 0 8px 24px; border-top: 1px solid var(--hair); text-align: right; white-space: nowrap; vertical-align: top; font-weight: 400; }
+.bt th:first-child, .bt td:first-child { padding-left: 0; text-align: left; }
+.bt .l { text-align: left; }
+.bt thead th { border-top: 0; font-size: 12px; color: var(--muted); }
+.bt tbody th { color: var(--ink); }
+.bt td { color: var(--ink2); }
+.bt td.num { font-size: 14px; }
+.bt td.up { color: var(--up); }
+.bt td.down { color: var(--down); }
+.bt .wrap { min-width: 160px; max-width: 360px; white-space: normal; overflow-wrap: anywhere; }
+.bt time { color: var(--muted); }
+.who { display: inline-flex; align-items: center; gap: 8px; height: 20px; vertical-align: top; }
+.who:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* How far each channel moved, against the one that moved most. */
+.ranked th:first-child { width: 32%; }
+.bt .meter { width: 36%; min-width: 96px; vertical-align: middle; }
+.bt .meter i { display: block; height: 4px; border-radius: 2px; background: var(--ink2); opacity: .6; }
+.bt .meter.neg i { background: var(--down); }

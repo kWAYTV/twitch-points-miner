@@ -1,7 +1,7 @@
 // Legend under the chart; its toggles decide which events are shown.
 function renderLegend() {
   const counts = {};
-  for (const e of state.data?.events || []) if (EV[e.type]) counts[e.type] = (counts[e.type] || 0) + 1;
+  for (const e of current()?.events || []) if (EV[e.type]) counts[e.type] = (counts[e.type] || 0) + 1;
   $('legend').replaceChildren(...['pos', 'neg', 'neu'].map(tone => {
     const types = Object.keys(EV).filter(t => counts[t] && EV[t].tone === tone);
     if (!types.length) return null;

@@ -3,8 +3,8 @@ let C = null;
 function colors() {
   if (C) return C;
   const cs = getComputedStyle(root);
-  C = { font: '12px ' + cs.getPropertyValue('--mono').trim() };
-  for (const k of ['card', 'ink2', 'muted', 'grid', 'hover', 'line', 'wash', 'up', 'down', 'neu']) C[k] = cs.getPropertyValue('--' + k).trim();
+  C = { font: '12px ' + cs.getPropertyValue('--fig').trim() };
+  for (const k of ['page', 'card', 'ink2', 'muted', 'grid', 'hover', 'line', 'wash', 'up', 'down', 'neu']) C[k] = cs.getPropertyValue('--' + k).trim();
   return C;
 }
 function setTheme(t) {

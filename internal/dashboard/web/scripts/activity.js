@@ -1,7 +1,7 @@
-// Activity log: the shown events, newest first, grouped by day.
+// Activity log of one channel: the shown events, newest first, grouped by day.
 let logSig = '';
 function renderLog() {
-  const d = state.data, evs = d ? shownEvents(d) : [];
+  const d = state.sel ? current() : null, evs = d ? shownEvents(d) : [];
   const n = Math.min(evs.length, state.logN);
   const sig = d ? [d.name, d.range, evs.length, evs[evs.length - 1]?.t, n, [...state.hidden]].join('|') : '';
   if (sig === logSig) return;

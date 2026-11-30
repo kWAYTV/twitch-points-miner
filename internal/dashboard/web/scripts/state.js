@@ -8,8 +8,10 @@ const store = {
 };
 function safeHash() { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } }
 function safeSet(raw) { try { return new Set(JSON.parse(raw)); } catch { return new Set(); } }
+// sel is the channel being looked at; null is all of them together. It lives in the
+// address, so a view can be bookmarked and the back of a link opens the same thing.
 const state = {
-  streamers: [], totals: null, sel: safeHash() || store.get('sel', '') || null,
+  streamers: [], totals: null, sel: safeHash() || null,
   range: store.get('range', '24h'), sort: store.get('sort', 'points'), q: '',
   hidden: safeSet(store.get('hidden', '[]')),
   data: null, hover: null, logN: LOG_PAGE,

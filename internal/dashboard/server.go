@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"errors"
+	"io/fs"
 	"net"
 	"net/http"
 	"time"
@@ -10,16 +11,27 @@ import (
 // Server serves the dashboard UI and its JSON API.
 type Server struct {
 	store *Store
+	// files, when set, is where the page is read from on every request,
+	// instead of the copy built into the program.
+	files fs.FS
 }
 
 func NewServer(store *Store) *Server {
 	return &Server{store: store}
 }
 
+// ServeWebFrom makes the server put the page together from files on every
+// request, so that an edit shows on the next reload. files is the folder that
+// holds "web". It is for working on the page; the miner never calls it.
+func (s *Server) ServeWebFrom(files fs.FS) {
+	s.files = files
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("GET /api/streamers", s.handleStreamers)
+	mux.HandleFunc("GET /api/overview", s.handleOverview)
 	mux.HandleFunc("GET /api/streamer/{name}", s.handleStreamer)
 	mux.HandleFunc("GET /api/bets", s.handleBets)
 	return mux
