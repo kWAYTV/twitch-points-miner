@@ -17,6 +17,37 @@ func TestNewSessionID(t *testing.T) {
 	}
 }
 
+func TestMiner_endSession(t *testing.T) {
+	t.Run("stops the session's loops and reports its end", func(t *testing.T) {
+		h := setup(t, Options{})
+		h.miner.stop = make(chan struct{})
+		h.miner.startedAt = h.now
+
+		h.miner.endSession("session-1")
+
+		select {
+		case <-h.miner.stop:
+		default:
+			t.Error("stop is still open, want it closed")
+		}
+		if got, want := h.logLines(t)[0], "[INFO] Ending session: 'session-1'"; got != want {
+			t.Errorf("first line = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("a session that was already stopped", func(t *testing.T) {
+		h := setup(t, Options{})
+		h.miner.stop = make(chan struct{})
+		close(h.miner.stop)
+
+		h.miner.endSession("session-1")
+
+		if got, want := h.logLines(t)[0], "[INFO] Ending session: 'session-1'"; got != want {
+			t.Errorf("first line = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestMiner_logSessionEnd(t *testing.T) {
 	const ran = time.Hour + 2*time.Minute + 3*time.Second
 	ending := []string{"[INFO] Ending session: 'session-1'", "[INFO] Duration 01h 02m 03s"}

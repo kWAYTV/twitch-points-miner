@@ -32,6 +32,8 @@ const (
 	EventDropNotConnected Event = "DROP_NOT_CONNECTED"
 	// EventLoginExpired: Twitch no longer accepts the saved login.
 	EventLoginExpired Event = "LOGIN_EXPIRED"
+	// EventConfigReload: config.json changed while the miner was running.
+	EventConfigReload Event = "CONFIG_RELOAD"
 	EventChatMention  Event = "CHAT_MENTION"
 )
 
@@ -109,6 +111,7 @@ var eventGlyphs = map[Event]eventGlyph{
 	EventDropStatus:         {"📋", ToneNeutral},
 	EventDropNotConnected:   {"🔌", ToneNegative},
 	EventLoginExpired:       {"🔑", ToneNegative},
+	EventConfigReload:       {"🔄", ToneNeutral},
 	EventMomentClaim:        {"⚡", TonePositive},
 	EventChatMention:        {"💬", ToneNeutral},
 }

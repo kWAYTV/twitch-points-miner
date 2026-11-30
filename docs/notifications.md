@@ -60,6 +60,7 @@ Treat the tokens and the webhook URL like passwords: anyone who has one can post
 |---|---|
 | `STARTUP` | The session starts, and once the streamers are loaded. |
 | `LOGIN_EXPIRED` | Twitch no longer accepts the saved login. Once, until a request works again. |
+| `CONFIG_RELOAD` | `config.json` changed while the miner was running: either the settings that changed, or why the file was ignored. |
 | `SHUTDOWN` | The session ends. |
 | `STREAMER_ONLINE`, `STREAMER_OFFLINE` | A streamer goes live or stops. |
 | `GAIN_FOR_WATCH` | Points arrive for watching. Frequent. |

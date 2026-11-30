@@ -36,6 +36,8 @@ func (c matrixConfig) settings() notify.MatrixSettings {
 func startMatrix(cfg matrixConfig) {
 	notifier := notify.NewMatrixNotifier(cfg.settings())
 	if notifier == nil {
+		// A reloaded config may have turned it off.
+		logging.Subscribe("matrix", nil)
 		return
 	}
 	logging.Subscribe("matrix", func(event events.Event, message notify.Message) {

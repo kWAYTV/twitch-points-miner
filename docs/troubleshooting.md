@@ -48,7 +48,7 @@ Either `config.json` is not valid JSON, and the message says where (the usual ca
 invalid config: bet.strategy "KELY" is not one of KELLY, SMART, MOST_VOTED, ...
 ```
 
-Capitals and spaces do not matter; the spelling does. If you would rather start again, move the file away and the next start writes a fresh one.
+Capitals and spaces do not matter; the spelling does. The same mistake made while the miner is running does not stop it: the change is ignored, with the same message, until the file is fixed. If you would rather start again, move the file away and the next start writes a fresh one.
 
 ## I cannot open the dashboard
 

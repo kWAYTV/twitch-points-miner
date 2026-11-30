@@ -51,9 +51,28 @@ func dashboardAddr(cfg dashboardConfig, override string) string {
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
+// servedDashboard is the dashboard that is being served, if any. It is kept
+// across a config reload, so the page stays up unless its own settings changed.
+var servedDashboard struct {
+	addr string
+	stop func()
+}
+
 // startDashboard wires the history store into the miner and serves the
 // dashboard in the background. Data lives in ./analytics of the data directory.
+// Called again after a config reload, it leaves a dashboard on the same
+// address running, and otherwise stops it before starting the new one.
 func startDashboard(cfg dashboardConfig, logger *logging.Logger) {
+	addr := dashboardAddr(cfg, dashboardAddrOverride(os.Getenv))
+	if servedDashboard.stop != nil {
+		if cfg.Enabled && servedDashboard.addr == addr {
+			return
+		}
+		servedDashboard.stop()
+		servedDashboard.stop = nil
+		miner.SetAnalyticsSink(nil)
+		logger.Printf("Dashboard on http://%s stopped", servedDashboard.addr)
+	}
 	if !cfg.Enabled {
 		return
 	}
@@ -62,12 +81,14 @@ func startDashboard(cfg dashboardConfig, logger *logging.Logger) {
 		logger.Errorf("dashboard disabled: %v", err)
 		return
 	}
+	stop, err := dashboard.NewServer(store).Listen(addr, func(err error) {
+		logger.Errorf("dashboard stopped: %v", err)
+	})
+	if err != nil {
+		logger.Errorf("dashboard disabled: %v", err)
+		return
+	}
 	miner.SetAnalyticsSink(store)
-	addr := dashboardAddr(cfg, dashboardAddrOverride(os.Getenv))
+	servedDashboard.addr, servedDashboard.stop = addr, stop
 	logger.Printf("Dashboard listening on http://%s", addr)
-	go func() {
-		if err := dashboard.NewServer(store).ListenAndServe(addr); err != nil {
-			logger.Errorf("dashboard stopped: %v", err)
-		}
-	}()
 }

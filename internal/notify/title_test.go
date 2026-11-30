@@ -54,6 +54,7 @@ func TestEventTitle(t *testing.T) {
 		{"drop status", events.EventDropStatus, "Drop progress"},
 		{"drops not connected", events.EventDropNotConnected, "Drops not collected"},
 		{"login expired", events.EventLoginExpired, "Login expired"},
+		{"config reload", events.EventConfigReload, "Settings reloaded"},
 		{"chat mention", events.EventChatMention, "Chat mention"},
 		{"an unknown event", "NONSENSE", "NONSENSE"},
 		{"no event", "", "Miner"},
@@ -95,6 +96,7 @@ func TestEventColor(t *testing.T) {
 		{"startup", events.EventStartup, 0x5C5C66},
 		{"shutdown", events.EventShutdown, 0x5C5C66},
 		{"bet filters", events.EventBetFilters, 0x5C5C66},
+		{"config reload", events.EventConfigReload, 0x5C5C66},
 		{"an unknown event", "NONSENSE", 0x5C5C66},
 		{"no event", "", 0x5C5C66},
 	} {

@@ -57,6 +57,8 @@ func eventTitle(event events.Event) string {
 		return "Drops not collected"
 	case events.EventLoginExpired:
 		return "Login expired"
+	case events.EventConfigReload:
+		return "Settings reloaded"
 	case events.EventChatMention:
 		return "Chat mention"
 	default:

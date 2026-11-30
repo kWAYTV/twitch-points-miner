@@ -64,6 +64,8 @@ func (c telegramConfig) settings() notify.TelegramSettings {
 func startTelegram(cfg telegramConfig) {
 	notifier := notify.NewTelegramNotifier(cfg.settings())
 	if notifier == nil {
+		// A reloaded config may have turned it off.
+		logging.Subscribe("telegram", nil)
 		return
 	}
 	logging.Subscribe("telegram", func(event events.Event, message notify.Message) {

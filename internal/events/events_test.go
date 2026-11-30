@@ -102,6 +102,7 @@ func TestEventGlyph(t *testing.T) {
 		{"drop status", EventDropStatus, glyph{"📋", ToneNeutral, true}},
 		{"drops not connected", EventDropNotConnected, glyph{"🔌", ToneNegative, true}},
 		{"login expired", EventLoginExpired, glyph{"🔑", ToneNegative, true}},
+		{"config reload", EventConfigReload, glyph{"🔄", ToneNeutral, true}},
 		{"moment claim", EventMomentClaim, glyph{"⚡", TonePositive, true}},
 		{"chat mention", EventChatMention, glyph{"💬", ToneNeutral, true}},
 		{"an unknown event", "NONSENSE", glyph{"", "", false}},

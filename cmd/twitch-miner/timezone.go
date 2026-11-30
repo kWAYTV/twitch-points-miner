@@ -21,15 +21,25 @@ func requestedTimezone(raw *string) string {
 	return zone
 }
 
+// zoneBeforeOverride is the system's time zone while an override is in
+// place, so that a reloaded config without one gets it back.
+var zoneBeforeOverride *time.Location
+
 func applyTimezoneOverride(raw *string, logger *logging.Logger) {
 	zone := requestedTimezone(raw)
 	if zone == "" {
+		if zoneBeforeOverride != nil {
+			time.Local, zoneBeforeOverride = zoneBeforeOverride, nil
+		}
 		return
 	}
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
 		logger.Errorf("%sTimezone override ignored; falling back to system time: %v%s", ansi.ColorRed, err, ansi.ColorReset)
 		return
+	}
+	if zoneBeforeOverride == nil {
+		zoneBeforeOverride = time.Local
 	}
 	time.Local = loc
 }

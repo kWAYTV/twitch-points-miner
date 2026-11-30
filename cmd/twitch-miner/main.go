@@ -7,23 +7,38 @@ import (
 )
 
 func main() {
-	cfg := loadConfig()
+	cfg, configPath := loadConfig()
 	if installedUpdate(cfg) {
 		return
 	}
 
-	loggerSettings := loggerSettingsFrom(cfg)
-	logger := logging.NewLogger(loggerSettings, cfg.Username)
-	applyTimezoneOverride(cfg.Timezone, logger)
+	// One session per pass. A session ends the program on Ctrl+C; it returns
+	// here only when config.json changed, to start again with the new settings.
+	watch := newConfigWatch(configPath)
+	for {
+		loggerSettings := loggerSettingsFrom(cfg)
+		logger := logging.NewLogger(loggerSettings, cfg.Username)
+		applyTimezoneOverride(cfg.Timezone, logger)
 
-	session := miner.New(minerOptionsFrom(cfg, loggerSettings))
-	startDashboard(cfg.Dashboard, logger)
-	startTelegram(cfg.Telegram)
-	startMatrix(cfg.Matrix)
+		reloaded := make(chan config, 1)
+		restart := make(chan struct{})
+		go func() {
+			reloaded <- watch.next(logger, configPollInterval)
+			close(restart)
+		}()
 
-	if len(cfg.Streamers) > 0 {
-		session.Mine(cfg.Streamers)
-		return
+		options := minerOptionsFrom(cfg, loggerSettings)
+		options.Restart = restart
+		session := miner.New(options)
+		startDashboard(cfg.Dashboard, logger)
+		startTelegram(cfg.Telegram)
+		startMatrix(cfg.Matrix)
+
+		if len(cfg.Streamers) > 0 {
+			session.Mine(cfg.Streamers)
+		} else {
+			session.MineFollowers(domain.FollowersOrderDESC)
+		}
+		cfg = <-reloaded
 	}
-	session.MineFollowers(domain.FollowersOrderDESC)
 }

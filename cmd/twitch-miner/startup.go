@@ -9,8 +9,9 @@ import (
 )
 
 // loadConfig finds the data folder, moves into it and reads config.json,
-// creating it on the first run. It ends the program when no config can be loaded.
-func loadConfig() config {
+// creating it on the first run. It also returns where the file is, so that it
+// can be watched for changes. It ends the program when no config can be loaded.
+func loadConfig() (config, string) {
 	configFlag := flag.String("config", "", "Path to config.json (default: ./config.json or next to the executable)")
 	dataDirFlag := flag.String("data-dir", "", "Directory for config/cookies/log (default: current directory if config.json exists; otherwise the executable directory)")
 	healthcheckFlag := flag.Bool("healthcheck", false, "Report whether the miner running in the data folder is still working, then exit (status 0 when it is)")
@@ -32,13 +33,14 @@ func loadConfig() config {
 	chosen := locationChosenByUser(*configFlag, *dataDirFlag, os.Getenv("TCPM_CONFIG"), os.Getenv("TCPM_DATA_DIR"))
 	if err != nil && !chosen && shouldFallbackToUserConfig(err) {
 		if fallback, ok := loadConfigFromUserFolder(); ok {
-			return fallback
+			// The working directory is now that folder.
+			return fallback, "config.json"
 		}
 	}
 	if err != nil {
 		log.Fatalf("failed to load config: %v", err)
 	}
-	return cfg
+	return cfg, paths.ConfigPath
 }
 
 func enterWorkDir(dir string) {

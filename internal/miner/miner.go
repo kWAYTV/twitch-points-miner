@@ -24,18 +24,20 @@ const (
 )
 
 type Miner struct {
-	Username            string
-	StreamerSettings    domain.StreamerSettings
-	StreamerOverrides   map[string]domain.StreamerSettings
-	logger              *logging.Logger
-	startedAt           time.Time
-	twitch              twitchAPI
-	clock               func() time.Time
-	streamers           []*domain.Streamer
-	initialPoints       map[string]int
-	initialPointsMu     sync.Mutex
-	startingUp          atomic.Bool
-	stop                chan struct{}
+	Username          string
+	StreamerSettings  domain.StreamerSettings
+	StreamerOverrides map[string]domain.StreamerSettings
+	logger            *logging.Logger
+	startedAt         time.Time
+	twitch            twitchAPI
+	clock             func() time.Time
+	streamers         []*domain.Streamer
+	initialPoints     map[string]int
+	initialPointsMu   sync.Mutex
+	startingUp        atomic.Bool
+	stop              chan struct{}
+	// restart ends the session when it is closed; nil never does.
+	restart             <-chan struct{}
 	watchPriorities     []watchPriority
 	streamerExclusions  map[string]struct{}
 	gamePriority        []string
@@ -74,6 +76,10 @@ type Options struct {
 	ShowDropsProgress   bool
 	// Humanize varies timings the way a viewer's vary.
 	Humanize bool
+	// Restart ends the session without ending the program: Mine and
+	// MineFollowers return once it is closed, so that the caller can start
+	// another session, for example with changed settings. Nil never does.
+	Restart <-chan struct{}
 }
 
 // New returns a Miner that is ready to Mine. It does not contact Twitch yet.
@@ -99,6 +105,7 @@ func New(options Options) *Miner {
 		human:               humanize.New(options.Humanize),
 		warmStartCachePath:  warmStartCachePathFor(options.Username),
 		heartbeatPath:       options.HeartbeatPath,
+		restart:             options.Restart,
 		activeStreakWatches: make(map[string]streak.ActiveWatch),
 	}
 	m.chat = chat.NewPresence(options.Username, m.chatToken, m.logger, options.DisableAtInNickname, m.anonymizer, m.styledStreamerName)
@@ -121,7 +128,8 @@ func (m *Miner) chatToken() string {
 	return m.twitch.ChatToken()
 }
 
-// Mine runs the miner for an explicit list of streamers.
+// Mine runs the miner for an explicit list of streamers. It returns only
+// when Options.Restart ends the session; a signal ends the program.
 func (m *Miner) Mine(streamers []string) {
 	m.run(streamers, false, domain.FollowersOrderASC)
 }

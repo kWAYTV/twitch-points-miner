@@ -39,7 +39,7 @@ func TestRequestedTimezone(t *testing.T) {
 func setupTimezone(t *testing.T) (system *time.Location, logger *logging.Logger, logged *bytes.Buffer) {
 	t.Helper()
 	original := time.Local
-	t.Cleanup(func() { time.Local = original })
+	t.Cleanup(func() { time.Local, zoneBeforeOverride = original, nil })
 	system = time.FixedZone("SYSTEM", 3600)
 	time.Local = system
 	logged = &bytes.Buffer{}
@@ -71,6 +71,31 @@ func TestApplyTimezoneOverride(t *testing.T) {
 		}
 		if logged.String() != "" {
 			t.Errorf("logged %q, want nothing", logged.String())
+		}
+	})
+
+	t.Run("unset after a zone was applied", func(t *testing.T) {
+		system, logger, _ := setupTimezone(t)
+		zone := "UTC"
+		applyTimezoneOverride(&zone, logger)
+
+		applyTimezoneOverride(nil, logger)
+
+		if time.Local != system {
+			t.Errorf("time.Local = %v, want the system zone", time.Local)
+		}
+	})
+
+	t.Run("a second zone, then unset", func(t *testing.T) {
+		system, logger, _ := setupTimezone(t)
+		first, second := "UTC", "Europe/Madrid"
+		applyTimezoneOverride(&first, logger)
+		applyTimezoneOverride(&second, logger)
+
+		applyTimezoneOverride(nil, logger)
+
+		if time.Local != system {
+			t.Errorf("time.Local = %v, want the system zone", time.Local)
 		}
 	})
 

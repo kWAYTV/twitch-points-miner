@@ -13,6 +13,17 @@ Every key in `config.json`, in the order the file is written. Only `username` ha
 
 Where the file is looked for is described in [getting started](getting-started.md#where-files-are-kept).
 
+### Changing settings while the miner runs
+
+Save `config.json` and the miner picks the change up within a few seconds. There is nothing to restart.
+
+- The console says which settings changed, as `Config changed (streamers, bet): restarting the session with the new settings`. The same line is sent as a `CONFIG_RELOAD` notification to Discord, Telegram and Matrix, whichever are set up.
+- The session then ends, with its summary, and a new one starts with the new settings. The streamers are loaded again, which takes as long as it does at startup. The login is kept.
+- A file that cannot be used, because it is not valid JSON or a setting has a value the miner does not know, changes nothing. The miner says `Config change ignored, the miner keeps its settings: ...` with the reason, once, and carries on as before. Fix the file and save it again.
+- Only a changed value counts. Reordering keys or changing the indentation restarts nothing.
+- The dashboard stays up across a reload, unless its own settings changed.
+- `auto_update` is only looked at when the program starts.
+
 ## Account
 
 | Key | Default | Meaning |

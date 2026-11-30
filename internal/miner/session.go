@@ -81,8 +81,13 @@ func (m *Miner) run(streamers []string, useFollowers bool, order domain.Follower
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-	<-sigCh
-	m.shutdown(sessionID)
+	select {
+	case <-sigCh:
+		m.shutdown(sessionID)
+	case <-m.restart:
+		signal.Stop(sigCh)
+		m.endSession(sessionID)
+	}
 }
 
 func (m *Miner) startPubSub(tw *twitch.Client, streamers []*domain.Streamer, stop <-chan struct{}) {
@@ -101,7 +106,15 @@ func (m *Miner) startPubSub(tw *twitch.Client, streamers []*domain.Streamer, sto
 	client.Start(stop)
 }
 
+// shutdown ends the session and the program.
 func (m *Miner) shutdown(sessionID string) {
+	m.endSession(sessionID)
+	os.Exit(0)
+}
+
+// endSession stops everything the session started, reports how it went and
+// leaves the chats. The program keeps running.
+func (m *Miner) endSession(sessionID string) {
 	select {
 	case <-m.stop:
 	default:
@@ -114,7 +127,6 @@ func (m *Miner) shutdown(sessionID string) {
 	if m.chat != nil {
 		m.chat.LeaveAll()
 	}
-	os.Exit(0)
 }
 
 // logSessionEnd reports how long the session ran and what each streamer's balance gained.
