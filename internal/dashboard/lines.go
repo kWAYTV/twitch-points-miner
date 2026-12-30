@@ -13,13 +13,16 @@ const (
 	// maxLine is the longest line that is read, in bytes. A longer one is
 	// damage, and is skipped.
 	maxLine = 1 << 20
+	// readSize is how much is read at a time, in bytes.
+	readSize = 16 << 10
 	// searchSpan is how close, in bytes, linesSince looks for its first line.
 	searchSpan = 64 << 10
 )
 
 // linesSince calls fn for the lines of a file from the last one before since
 // on, or a little earlier. Every line holds its time under "t", and lines are
-// only ever added at the end, so what is older is found without reading it. A
+// only ever added at the end, so what is older is found without reading it.
+// History written while the clock was behind can be missed that way. A
 // missing file is not an error, and a damaged line fails to parse in fn.
 func linesSince(path string, since int64, fn func(line []byte)) error {
 	f, err := os.Open(path)
@@ -83,16 +86,24 @@ func eachLine(f io.ReadSeeker, offset int64, fn func(start int64, line []byte) b
 	if _, err := f.Seek(offset, io.SeekStart); err != nil {
 		return err
 	}
-	reader := bufio.NewReaderSize(f, maxLine)
+	reader := bufio.NewReaderSize(f, readSize)
+	var long []byte
 	for {
 		start := offset
 		line, err := reader.ReadSlice('\n')
 		offset += int64(len(line))
-		for errors.Is(err, bufio.ErrBufferFull) {
-			var rest []byte
-			rest, err = reader.ReadSlice('\n')
-			offset += int64(len(rest))
-			line = nil
+		if errors.Is(err, bufio.ErrBufferFull) {
+			long = append(long[:0], line...)
+			for errors.Is(err, bufio.ErrBufferFull) {
+				line, err = reader.ReadSlice('\n')
+				offset += int64(len(line))
+				if len(long) <= maxLine {
+					long = append(long, line...)
+				}
+			}
+			if line = long; len(line) > maxLine {
+				line = nil
+			}
 		}
 		if err != nil && err != io.EOF {
 			return err

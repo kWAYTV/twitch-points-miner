@@ -25,6 +25,18 @@ func TestStore_damagedFiles(t *testing.T) {
 		}
 	})
 
+	t.Run("a long line that is whole", func(t *testing.T) {
+		store, _, dir := setup(t)
+		reason := strings.Repeat("x", 3*readSize)
+		writeFile(t, dir, "alice.points.jsonl", `{"t":1,"p":100,"r":"`+reason+`"}`+"\n"+`{"t":2,"p":200}`+"\n")
+
+		points, _, err := store.Points("alice", 0)
+
+		if want := []Point{{T: 1, P: 100, R: reason}, {T: 2, P: 200}}; err != nil || !reflect.DeepEqual(points, want) {
+			t.Errorf("%d points, %v, want both", len(points), err)
+		}
+	})
+
 	t.Run("a line that is too long", func(t *testing.T) {
 		store, _, dir := setup(t)
 		writeFile(t, dir, "alice.points.jsonl", `{"t":1,"p":100}`+"\n"+strings.Repeat("x", 3*maxLine)+"\n"+`{"t":2,"p":200}`+"\n")

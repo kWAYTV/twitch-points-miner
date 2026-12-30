@@ -48,10 +48,13 @@ func (s *Server) knowsHost(name string) bool {
 	return false
 }
 
-// hostName is a Host header or a configured name without its port, brackets
+// hostName is a Host header, or a configured name or address, without its port, brackets
 // and final dot, in lower case.
 func hostName(raw string) string {
 	name := strings.ToLower(strings.TrimSpace(raw))
+	if _, address, ok := strings.Cut(name, "://"); ok {
+		name, _, _ = strings.Cut(address, "/")
+	}
 	if host, _, err := net.SplitHostPort(name); err == nil {
 		name = host
 	}

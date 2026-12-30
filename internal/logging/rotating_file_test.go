@@ -85,3 +85,20 @@ func TestRotatingFile(t *testing.T) {
 		}
 	})
 }
+
+func TestRotatingFile_opensAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "miner.log")
+	file, err := openRotatingFile(path, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	// What a rotation that could not open the new file leaves behind.
+	_ = file.close()
+
+	_, err = file.Write([]byte("back\n"))
+
+	if err != nil || readFile(t, path) != "back\n" {
+		t.Errorf("Write error = %v, file %q, want the line written", err, readFile(t, path))
+	}
+}

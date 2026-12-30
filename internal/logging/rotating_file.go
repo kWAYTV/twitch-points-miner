@@ -16,7 +16,9 @@ type rotatingFile struct {
 	path  string
 	limit int64
 	size  int64
-	file  *os.File
+	// file is nil once closed, and while a full one could not be replaced.
+	file   *os.File
+	closed bool
 }
 
 func openRotatingFile(path string, limit int64) (*rotatingFile, error) {
@@ -30,8 +32,13 @@ func openRotatingFile(path string, limit int64) (*rotatingFile, error) {
 func (f *rotatingFile) Write(line []byte) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.file == nil {
+	if f.closed {
 		return 0, os.ErrClosed
+	}
+	if f.file == nil {
+		if err := f.open(); err != nil {
+			return 0, err
+		}
 	}
 	if f.size > 0 && f.size+int64(len(line)) > f.limit {
 		if err := f.rotate(); err != nil {
@@ -46,6 +53,7 @@ func (f *rotatingFile) Write(line []byte) (int, error) {
 func (f *rotatingFile) Close() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.closed = true
 	return f.close()
 }
 

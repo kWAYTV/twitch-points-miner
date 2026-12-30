@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/dashboard"
 	"github.com/kWAYTV/twitch-points-miner/internal/logging"
@@ -62,6 +63,8 @@ var servedDashboard struct {
 	addr  string
 	hosts []string
 	stop  func()
+	// logger is the current session's.
+	logger atomic.Pointer[logging.Logger]
 }
 
 // startDashboard wires the history store into the miner and serves the
@@ -72,6 +75,7 @@ func startDashboard(cfg dashboardConfig, logger *logging.Logger) {
 	addr := dashboardAddr(cfg, dashboardAddrOverride(os.Getenv))
 	// The name it listens on is one it can be opened under.
 	hosts := append([]string{addr}, cfg.AllowedHosts...)
+	servedDashboard.logger.Store(logger)
 	if servedDashboard.stop != nil {
 		if cfg.Enabled && servedDashboard.addr == addr && slices.Equal(servedDashboard.hosts, hosts) {
 			return
@@ -89,11 +93,12 @@ func startDashboard(cfg dashboardConfig, logger *logging.Logger) {
 		logger.Errorf("dashboard disabled: %v", err)
 		return
 	}
-	store.LogTo(logger.Errorf)
+	logf := func(format string, args ...interface{}) { servedDashboard.logger.Load().Errorf(format, args...) }
+	store.LogTo(logf)
 	server := dashboard.NewServer(store)
 	server.AllowHosts(hosts)
 	stop, err := server.Listen(addr, func(err error) {
-		logger.Errorf("dashboard stopped: %v", err)
+		logf("dashboard stopped: %v", err)
 	})
 	if err != nil {
 		logger.Errorf("dashboard disabled: %v", err)

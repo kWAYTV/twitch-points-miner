@@ -101,5 +101,8 @@ func (q *Queue) Close(limit time.Duration) {
 	q.mu.Unlock()
 	if !stoppable.Wait(limit, q.done) {
 		q.givenUp.Store(true)
+		if left := len(q.waiting); left > 0 {
+			q.logf("%s: %d notifications were not sent in time", q.service, left)
+		}
 	}
 }

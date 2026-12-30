@@ -87,7 +87,7 @@ func TestQueue(t *testing.T) {
 	})
 
 	t.Run("closing gives up on a service that hangs", func(t *testing.T) {
-		queue, notifier, _ := setupQueue(10)
+		queue, notifier, log := setupQueue(10)
 		queue.Send(Message{Headline: "1"}, events.EventStreamerOnline)
 		queue.Send(Message{Headline: "2"}, events.EventStreamerOnline)
 		<-notifier.started
@@ -98,6 +98,9 @@ func TestQueue(t *testing.T) {
 
 		if got := notifier.received(); got != nil {
 			t.Errorf("sent %q after giving up, want nothing", got)
+		}
+		if want := []string{"test: 1 notifications were not sent in time"}; !reflect.DeepEqual(log.Lines, want) {
+			t.Errorf("logged %q, want %q", log.Lines, want)
 		}
 	})
 

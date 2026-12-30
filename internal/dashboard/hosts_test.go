@@ -9,7 +9,7 @@ import (
 func TestServer_hosts(t *testing.T) {
 	store, _, _ := setup(t)
 	server := NewServer(store)
-	server.AllowHosts([]string{" Miner.Example.com ", "proxy.example.com:8443", ""})
+	server.AllowHosts([]string{" Miner.Example.com ", "proxy.example.com:8443", "https://web.example.com/miner", ""})
 	handler := server.Handler()
 
 	for _, tc := range []struct {
@@ -29,6 +29,7 @@ func TestServer_hosts(t *testing.T) {
 		{"miner.example.com:5000", http.StatusOK},
 		{"miner.example.com.", http.StatusOK},
 		{"proxy.example.com", http.StatusOK},
+		{"web.example.com", http.StatusOK},
 		{"attacker.example", http.StatusForbidden},
 		{"attacker.example:5000", http.StatusForbidden},
 		{"localhost.attacker.example", http.StatusForbidden},
