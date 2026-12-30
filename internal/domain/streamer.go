@@ -81,7 +81,7 @@ func (s *Streamer) PredictionWindowSeconds(predictionWindow float64) float64 {
 		}
 		return 0
 	case DelayModePercentage:
-		return predictionWindow * delay
+		return min(predictionWindow*delay, predictionWindow)
 	default:
 		return predictionWindow
 	}
