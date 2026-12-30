@@ -50,11 +50,12 @@ type fakeTwitch struct {
 	Tokens []answer
 	// Owners maps an OAuth token to the login of the account it belongs to.
 	Owners map[string]string
-	// Dropped closes every connection to a path in it without an answer.
+	// OnValidate, when set, is called before the owner of a login is told.
 	OnValidate func()
-	Dropped    map[string]bool
 
-	mu             sync.Mutex
+	mu sync.Mutex
+	// dropped holds the paths of Drop.
+	dropped        map[string]bool
 	gqlRequests    []gqlRequest
 	deviceRequests []oauthRequest
 	tokenRequests  []oauthRequest
@@ -71,7 +72,7 @@ func startFakeTwitch(t *testing.T) *fakeTwitch {
 		Users:   map[string]string{},
 		Owners:  map[string]string{},
 		Device:  answer{Status: http.StatusOK, Body: deviceGranted},
-		Dropped: map[string]bool{},
+		dropped: map[string]bool{},
 	}
 	server := httptest.NewServer(http.HandlerFunc(twitch.serve))
 	t.Cleanup(server.Close)
@@ -87,6 +88,25 @@ func (f *fakeTwitch) Grant(token string) {
 // Pend answers the next poll for a token with "not authorized yet".
 func (f *fakeTwitch) Pend() {
 	f.Tokens = append(f.Tokens, answer{Status: http.StatusBadRequest, Body: pending})
+}
+
+// Drop closes every connection to path without an answer, until Restore.
+func (f *fakeTwitch) Drop(path string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.dropped[path] = true
+}
+
+func (f *fakeTwitch) Restore(path string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.dropped, path)
+}
+
+func (f *fakeTwitch) drops(path string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.dropped[path]
 }
 
 func (f *fakeTwitch) GQLRequests() []gqlRequest {
@@ -113,7 +133,7 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := io.ReadAll(r.Body)
 	reply := f.record(r, string(body))
-	if f.Dropped[r.URL.Path] {
+	if f.drops(r.URL.Path) {
 		conn, _, err := w.(http.Hijacker).Hijack()
 		if err == nil {
 			conn.Close()

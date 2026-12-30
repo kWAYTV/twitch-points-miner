@@ -273,10 +273,10 @@ func TestLogin_Login(t *testing.T) {
 		f := setup(t)
 		f.saveCookieFile(t, savedToken)
 		f.twitch.Users["saved-token"] = "42"
-		f.twitch.Dropped["/gql"] = true
+		f.twitch.Drop("/gql")
 
 		first := f.login.Login(f.cookiesPath)
-		f.twitch.Dropped["/gql"] = false
+		f.twitch.Restore("/gql")
 		second := f.login.Login(f.cookiesPath)
 
 		if first == nil || second != nil {
@@ -381,7 +381,7 @@ func TestLogin_UserID(t *testing.T) {
 	t.Run("a saved user ID, with Twitch unreachable", func(t *testing.T) {
 		f := setup(t)
 		f.saveCookieFile(t, `{"auth-token": {"value": "saved-token"}, "persistent": {"value": "42"}}`)
-		f.twitch.Dropped["/gql"] = true
+		f.twitch.Drop("/gql")
 		if err := f.login.Login(f.cookiesPath); err == nil {
 			t.Fatal("Login = nil error, want one")
 		}

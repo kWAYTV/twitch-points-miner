@@ -103,7 +103,7 @@ func TestLogin_runDeviceFlow(t *testing.T) {
 
 	t.Run("the device endpoint dropping the connection", func(t *testing.T) {
 		f := setup(t)
-		f.twitch.Dropped["/oauth2/device"] = true
+		f.twitch.Drop("/oauth2/device")
 
 		err := f.login.runDeviceFlow()
 
@@ -116,7 +116,7 @@ func TestLogin_runDeviceFlow(t *testing.T) {
 	t.Run("the token endpoint dropping the connection", func(t *testing.T) {
 		f := setup(t)
 		f.twitch.Device.Body = `{"device_code": "device-code-1", "user_code": "ABCD1234", "interval": 5, "expires_in": 12}`
-		f.twitch.Dropped["/oauth2/token"] = true
+		f.twitch.Drop("/oauth2/token")
 
 		err := f.login.runDeviceFlow()
 
