@@ -21,11 +21,15 @@ func (m *Miner) streakRecovery(streamers func() []*domain.Streamer, stop <-chan 
 	}
 }
 
-// recoverStreaks asks Twitch to save every streamer's expiring watch streak, and logs the tally when any was expiring.
+// recoverStreaks asks Twitch to save the expiring watch streak of every streamer
+// whose streaks are wanted, and logs the tally when any was expiring.
 func (m *Miner) recoverStreaks(streamers []*domain.Streamer) {
 	expiringstreaks := 0
 	savedstreaks := 0
 	for _, s := range streamers {
+		if !s.Settings.WatchStreak {
+			continue
+		}
 		saved, err := m.twitch.RecoverStreak(s)
 		if m.stopped() {
 			return

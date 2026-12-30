@@ -299,6 +299,7 @@ func TestMiner_recoverStreaks(t *testing.T) {
 	t.Run("an expiring streak saved", func(t *testing.T) {
 		h := setup(t, Options{})
 		alice := h.live("alice", "1", "Poker")
+		alice.Settings.WatchStreak = true
 		h.twitch.Channels["alice"].StreakSaved = true
 
 		h.miner.recoverStreaks([]*domain.Streamer{alice})
@@ -312,9 +313,21 @@ func TestMiner_recoverStreaks(t *testing.T) {
 		}
 	})
 
+	t.Run("watch streaks off for the streamer", func(t *testing.T) {
+		h := setup(t, Options{})
+		alice := h.live("alice", "1", "Poker")
+
+		h.miner.recoverStreaks([]*domain.Streamer{alice})
+
+		if len(h.twitch.Recoveries) != 0 {
+			t.Errorf("recoveries = %q, want none", h.twitch.Recoveries)
+		}
+	})
+
 	t.Run("no streak expiring", func(t *testing.T) {
 		h := setup(t, Options{})
 		alice := h.live("alice", "1", "Poker")
+		alice.Settings.WatchStreak = true
 
 		h.miner.recoverStreaks([]*domain.Streamer{alice})
 
@@ -326,6 +339,7 @@ func TestMiner_recoverStreaks(t *testing.T) {
 	t.Run("Twitch failing", func(t *testing.T) {
 		h := setup(t, Options{})
 		alice := h.live("alice", "1", "Poker")
+		alice.Settings.WatchStreak = true
 		h.twitch.Fail["RecoverStreak"] = errors.New("503")
 
 		h.miner.recoverStreaks([]*domain.Streamer{alice})
@@ -344,6 +358,7 @@ func TestMiner_streakRecovery(t *testing.T) {
 	t.Run("stopped before it starts", func(t *testing.T) {
 		h := setup(t, Options{})
 		alice := h.live("alice", "1", "Poker")
+		alice.Settings.WatchStreak = true
 		stop := make(chan struct{})
 		close(stop)
 
