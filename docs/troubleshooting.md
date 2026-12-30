@@ -42,11 +42,14 @@ To stop collecting drops for a game, put it in `game_exclude`. To go after drops
 
 ## The miner stops with `invalid config`
 
-Either `config.json` is not valid JSON, and the message says where (the usual causes are a missing or trailing comma and a missing quote), or a setting has a value the miner does not know, such as a mistyped strategy. Then the message names the setting and lists what it accepts:
+Either `config.json` is not valid JSON, and the message says where (the usual causes are a missing or trailing comma and a missing quote), or a setting has a value the miner does not know, such as a mistyped strategy, or a number that makes no sense for it. Then the message names the setting and says what it accepts:
 
 ```
 invalid config: bet.strategy "KELY" is not one of KELLY, SMART, MOST_VOTED, ...
+invalid config: bet.delay 6 is not between 0 and 1, which delay_mode PERCENTAGE needs
 ```
+
+The second one means a delay in seconds: set `delay_mode` to `FROM_END` or `FROM_START` as well, or write the delay as a fraction such as `0.75`.
 
 Capitals and spaces do not matter; the spelling does. The same mistake made while the miner is running does not stop it: the change is ignored, with the same message, until the file is fixed. If you would rather start again, move the file away and the next start writes a fresh one.
 
