@@ -2,6 +2,8 @@
 
 A web page that opens on all your channels together: the total balance, a chart of it over time, and each channel's balance with how far it moved in the range, the one that gained most first. Pick a channel to see its own balance, its chart with the events behind it, and its activity log. The page refreshes itself every 45 seconds and works on a phone.
 
+A green dot is a channel that is live, and a ring around it one the miner is watching right now.
+
 Every view has its own address, such as `http://localhost:5000/#some_channel`, so it can be bookmarked.
 
 | Key | Does |
@@ -58,7 +60,7 @@ The page reads four endpoints, which you can use yourself. The **JSON** link at 
 
 | Request | Returns |
 |---|---|
-| `GET /api/streamers` | Every streamer with their current balance. |
+| `GET /api/streamers` | Every streamer with their current balance, whether they are live (`online`) and whether the miner is watching them right now (`watching`). |
 | `GET /api/overview?range=24h` | The total balance of all streamers as a series, and each streamer's balance with its change in the range, the largest gain first. `range` as below. |
 | `GET /api/bets` | How each bet strategy has done over every settled bet, and the 50 newest bets with the figures they were decided from. |
 | `GET /api/streamer/{name}?range=24h` | One streamer's balance series and events. `range` is `24h` (default), `7d`, `30d` or `all`. |
