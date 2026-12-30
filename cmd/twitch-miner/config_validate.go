@@ -33,6 +33,9 @@ var (
 // a number out of range: a delay past the end of the window never bets. An
 // empty value is the default and is fine; capitals and spaces do not matter.
 func validateConfig(cfg config) error {
+	if err := validateUsername(cfg.Username); err != nil {
+		return err
+	}
 	if err := oneOf("chat_presence", cfg.IRCMode, chatPresenceNames); err != nil {
 		return err
 	}
@@ -125,4 +128,14 @@ func oneOf(key, value string, names []string) error {
 // without the spaces around it.
 func settingName(value string) string {
 	return strings.ToUpper(strings.TrimSpace(value))
+}
+
+// validateUsername rejects a name that would lead out of the folder when used
+// as the name of the login, log and cache files. It leaves other mistakes to
+// Twitch, which knows its names best.
+func validateUsername(username string) error {
+	if strings.ContainsAny(username, `/\:`) || strings.Trim(username, ". ") == "" && username != "" {
+		return fmt.Errorf("invalid config: username %q is not a Twitch login name", username)
+	}
+	return nil
 }

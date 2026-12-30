@@ -17,6 +17,11 @@ func TestValidateConfig(t *testing.T) {
 		want string
 	}{
 		{"nothing set", config{}, ""},
+		{"a username", config{Username: "Some_User1"}, ""},
+		{"a username that leads to another folder", config{Username: "../other"}, `invalid config: username "../other" is not a Twitch login name`},
+		{"a username with a backslash", config{Username: `a\b`}, `invalid config: username "a\\b" is not a Twitch login name`},
+		{"a username with a drive", config{Username: "c:x"}, `invalid config: username "c:x" is not a Twitch login name`},
+		{"a username of dots", config{Username: ".."}, `invalid config: username ".." is not a Twitch login name`},
 		{"every checked setting valid", config{
 			IRCMode:       "ALWAYS",
 			WatchPriority: []string{"STREAK", "DROPS", "ORDER", "SUBSCRIBED", "POINTS_ASCENDING", "POINTS_DESCENDING"},
