@@ -53,7 +53,7 @@ func newLogger(console io.Writer, logDir string, settings LoggerSettings, userna
 	if settings.Save {
 		if err := os.MkdirAll(logDir, 0o755); err == nil {
 			logPath := filepath.Join(logDir, logFileName(username, settings.AnonymizeLogs))
-			f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+			f, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 			if err == nil {
 				file = f
 				output = dualWriter{
