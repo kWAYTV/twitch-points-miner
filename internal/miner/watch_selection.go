@@ -145,20 +145,6 @@ func (m *Miner) pickByPriority(slots *watchSlots, priority watchPriority, stream
 	}
 }
 
-//	func (m *Miner) logAvailableCampaigns() {
-//		if m.logger == nil || m.twitch == nil {
-//			return
-//		}
-//		summaries := m.twitch.AvailableCampaignSummaries()
-//		if len(summaries) == 0 {
-//			m.logger.Printf("Active drop campaigns: none detected")
-//			return
-//		}
-//		m.logger.Printf("Active drop campaigns (%d):", len(summaries))
-//		for _, summary := range summaries {
-//			m.logger.Printf(" - %s", summary)
-//		}
-//	}
 func (m *Miner) gamePreference(streamer *domain.Streamer) (int, bool) {
 	baseRank := len(m.gamePriority) + 1
 	if streamer == nil || streamer.Stream == nil {
