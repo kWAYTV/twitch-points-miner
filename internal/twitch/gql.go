@@ -61,7 +61,7 @@ func (t *Client) PostGQLDecode(payload interface{}, out interface{}) error {
 			"GQL %s | Status %d | Headers: %v | Request: %s | Response: %s",
 			operationLabel(payload, false),
 			resp.StatusCode,
-			req.Header,
+			loggedHeaders(req.Header),
 			strings.TrimSpace(string(body)),
 			strings.TrimSpace(string(respBody)),
 		)
@@ -77,4 +77,16 @@ func (t *Client) PostGQLDecode(payload interface{}, out interface{}) error {
 	}
 	dec := json.NewDecoder(resp.Body)
 	return dec.Decode(out)
+}
+
+// loggedHeaders is a copy of a request's headers that is safe to log: the ones
+// that hold the login token are there, without what they hold.
+func loggedHeaders(headers http.Header) http.Header {
+	logged := headers.Clone()
+	for _, name := range []string{"Authorization", "Cookie"} {
+		if logged.Get(name) != "" {
+			logged.Set(name, "hidden")
+		}
+	}
+	return logged
 }

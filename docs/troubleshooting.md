@@ -83,6 +83,6 @@ Set `timezone` in `config.json` to an IANA name such as `Europe/Madrid`. In Dock
 
 - `show_watch_queue` explains who is being watched and why.
 - `save_logs` also writes the console output to `log/<username>.log`.
-- `"debug": true` adds a summary of each request. `"debug": "full"` also adds full payloads, which include private data: do not share them unredacted. Full payloads are left out while `anonymize_logs` is on.
+- `"debug": true` adds a summary of each request. `"debug": "full"` also adds full payloads, which include private data: do not share them unredacted. Versions before this one also wrote the login token there: if you shared such a log, disconnect the login at [twitch.tv/settings/connections](https://www.twitch.tv/settings/connections) and log in again. Full payloads are left out while `anonymize_logs` is on.
 
 When reporting a bug, turn on `anonymize_logs` to replace streamer names and balances with stand-ins before you paste a log.
