@@ -53,7 +53,8 @@ func parseStreamPlaylist(address *url.URL, body io.Reader) ([]*url.URL, error) {
 	return entries, nil
 }
 
-// check listed media segments
+// sendWatchPlaylist plays a little of the stream the way a player does: it
+// reads the playlist and asks for the segments in it.
 func (t *Client) sendWatchPlaylist(streamer *domain.Streamer) error {
 	masterURL := ""
 	if streamer.Stream.PlaylistURL == "" {
@@ -98,23 +99,47 @@ func (t *Client) sendWatchPlaylist(streamer *domain.Streamer) error {
 		streamer.Stream.PlaylistURL = ""
 		return err
 	}
-	// The newest segment is the one a player would fetch next. Asking for
-	// every listed segment in turn could outlast the time allowed on a slow
-	// connection.
-	newest := segments[len(segments)-1]
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, newest.String(), nil)
+	if err := t.requestSegments(segments); err != nil {
+		streamer.Stream.PlaylistURL = ""
+		return err
+	}
+	return nil
+}
+
+// segmentsTimeout bounds asking for all the segments of one playlist.
+const segmentsTimeout = 10 * time.Second
+
+// requestSegments asks for every segment, as a player fetches them. Drops
+// advance by the video that is fetched, so the newest one alone is not enough.
+// Only the headers are asked for, not the video. A connection too slow for the
+// whole list still counts for the segments it got to.
+func (t *Client) requestSegments(segments []*url.URL) error {
+	ctx, cancel := context.WithTimeout(context.Background(), segmentsTimeout)
+	defer cancel()
+	for i, segment := range segments {
+		err := t.requestSegment(ctx, segment)
+		if i > 0 && errors.Is(err, context.DeadlineExceeded) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *Client) requestSegment(ctx context.Context, segment *url.URL) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, segment.String(), nil)
 	if err != nil {
 		return errors.New("invalid stream segment URL")
 	}
 	req.Header.Set("User-Agent", t.userAgent)
 	resp, err := t.client.Do(req)
 	if err != nil {
-		streamer.Stream.PlaylistURL = ""
 		return fmt.Errorf("stream segment request failed: %w", causeWithoutURL(err))
 	}
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		streamer.Stream.PlaylistURL = ""
 		return fmt.Errorf("stream segment returned status %d", resp.StatusCode)
 	}
 	return nil
