@@ -1,6 +1,7 @@
 package twitch
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/domain"
@@ -64,24 +65,13 @@ func (t *Client) ContributeToCommunityGoal(streamer *domain.Streamer, goalID, ti
 			"transactionID": random.Hex(16),
 		},
 	})
-	resp, err := t.PostGQL(op)
+	err := t.mutate(op, "contributeCommunityPointsCommunityGoal")
+	var refused refusedError
+	if errors.As(err, &refused) {
+		return fmt.Errorf("unable to contribute to %s: %s", title, refused.reason)
+	}
 	if err != nil {
 		return err
-	}
-	switch refusal := jsonvalue.At(resp, "data.contributeCommunityPointsCommunityGoal.error").(type) {
-	case nil:
-	case string:
-		if refusal != "" {
-			return fmt.Errorf("unable to contribute to %s: %s", title, refusal)
-		}
-	case map[string]interface{}:
-		reason := jsonvalue.FirstString(refusal, "code", "message")
-		if reason == "" {
-			reason = fmt.Sprint(refusal)
-		}
-		return fmt.Errorf("unable to contribute to %s: %s", title, reason)
-	default:
-		return fmt.Errorf("unable to contribute to %s: %v", title, refusal)
 	}
 	streamer.Spend(amount)
 	return nil
