@@ -84,7 +84,7 @@ func TestRunAutoUpdate(t *testing.T) {
 			t.Skip("this test binary has a release version stamped in")
 		}
 
-		updated, err := RunAutoUpdate()
+		updated, err := RunAutoUpdate("")
 
 		if updated || err != nil {
 			t.Errorf("RunAutoUpdate() = %t, %v, want false, <nil>", updated, err)

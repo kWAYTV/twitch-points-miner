@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"time"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/domain"
@@ -11,8 +12,11 @@ import (
 )
 
 func main() {
+	// Loading the config moves to the data folder. A relative path among the
+	// arguments is meant from here.
+	startDir, _ := os.Getwd()
 	cfg, configPath := loadConfig()
-	if installedUpdate(cfg) {
+	if installedUpdate(cfg, startDir) {
 		return
 	}
 

@@ -12,7 +12,9 @@ import (
 	"github.com/kWAYTV/twitch-points-miner/internal/project"
 )
 
-func RunAutoUpdate() (bool, error) {
+// RunAutoUpdate installs a newer release, if there is one, and starts it with
+// this process's arguments in startDir, where this one was started.
+func RunAutoUpdate(startDir string) (bool, error) {
 	exePath, err := os.Executable()
 	if err != nil {
 		return false, fmt.Errorf("locate executable: %w", err)
@@ -25,7 +27,7 @@ func RunAutoUpdate() (bool, error) {
 		goos:        runtime.GOOS,
 		arch:        runtime.GOARCH,
 		logf:        log.Printf,
-		install:     installAndRelaunch,
+		install:     func(exePath, newPath string) (bool, error) { return installAndRelaunch(exePath, newPath, startDir) },
 	}
 	return u.run()
 }

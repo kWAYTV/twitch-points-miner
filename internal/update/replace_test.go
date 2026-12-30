@@ -9,8 +9,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -103,8 +105,17 @@ func TestReplaceExecutable(t *testing.T) {
 // helperEnv makes this test binary act as the program being replaced.
 const helperEnv = "UPDATE_TEST_HELPER"
 
+// folderEnv makes the helper write the folder it was started in to this file.
+const folderEnv = "UPDATE_TEST_FOLDER"
+
 func TestMain(m *testing.M) {
 	if os.Getenv(helperEnv) != "" {
+		if path := os.Getenv(folderEnv); path != "" {
+			dir, _ := os.Getwd()
+			_ = os.WriteFile(path+".part", []byte(dir), 0o644)
+			_ = os.Rename(path+".part", path)
+			return
+		}
 		// Runs until its input is closed.
 		fmt.Println("running")
 		_, _ = io.Copy(io.Discard, os.Stdin)
@@ -193,12 +204,43 @@ func TestInstallAndRelaunch_cannotStart(t *testing.T) {
 	writeFile(t, target, "old binary")
 	writeFile(t, downloaded, "this is no program")
 
-	exit, err := installAndRelaunch(target, downloaded)
+	exit, err := installAndRelaunch(target, downloaded, "")
 
 	if exit || err == nil {
 		t.Errorf("installAndRelaunch = %t, %v, want false and an error", exit, err)
 	}
 	if got := readFile(t, target); got != "old binary" {
 		t.Errorf("executable holds %q, want %q", got, "old binary")
+	}
+}
+
+func TestRelaunch_startDir(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("the new program would take over this test's process")
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	startDir, answer := t.TempDir(), filepath.Join(t.TempDir(), "folder")
+	t.Setenv(helperEnv, "1")
+	t.Setenv(folderEnv, answer)
+
+	if err := relaunch(self, nil, startDir); err != nil {
+		t.Fatalf("relaunch: %v", err)
+	}
+
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(answer); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the new program did not answer")
+		}
+	}
+	got, _ := os.Stat(readFile(t, answer))
+	want, _ := os.Stat(startDir)
+	if !os.SameFile(got, want) {
+		t.Errorf("started in %s, want %s", readFile(t, answer), startDir)
 	}
 }
