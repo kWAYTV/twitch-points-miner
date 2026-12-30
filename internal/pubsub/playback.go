@@ -35,6 +35,10 @@ func (p *Client) processPlaybackMessage(topic string, payload map[string]interfa
 		if justWentOffline(streamer.OfflineAt, p.env.now()) {
 			return nil
 		}
+		if streamer.IsOnline {
+			// Known already: nothing to ask Twitch about.
+			return nil
+		}
 		live, err := p.account.IsStreamLive(streamer.ChannelID)
 		if err != nil {
 			p.logger.Errorf("live check %s: %v", p.anonymizer.Shown(streamer), err)

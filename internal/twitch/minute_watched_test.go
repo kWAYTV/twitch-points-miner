@@ -3,6 +3,7 @@ package twitch
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/domain"
 )
@@ -232,4 +233,44 @@ func TestClient_SendMinuteWatched(t *testing.T) {
 			t.Errorf("logged %q, want %q", fake.logger.Lines, wantLines)
 		}
 	})
+}
+
+func TestClient_SendMinuteWatched_failedReports(t *testing.T) {
+	t.Run("a failed report is no watched time", func(t *testing.T) {
+		client, fake := setup(t)
+		serveLiveStream(fake.twitch)
+		streamer := newWatchedStreamer()
+		_ = client.SendMinuteWatched(streamer)
+		time.Sleep(time.Millisecond)
+		fake.twitch.serve(spadeTrack, code(500, "nope"))
+
+		_ = client.SendMinuteWatched(streamer)
+
+		if streamer.Stream.MinuteWatched != 0 {
+			t.Errorf("minutes watched = %v, want 0", streamer.Stream.MinuteWatched)
+		}
+	})
+
+	for _, tc := range []struct {
+		name     string
+		failures int
+		want     string
+	}{
+		{"the first failure keeps the spade URL", 0, "https://spade.example/track"},
+		{"the second one looks it up again next time", 1, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, fake := setup(t)
+			serveLiveStream(fake.twitch)
+			fake.twitch.serve(spadeTrack, code(500, "nope"))
+			streamer := newWatchedStreamer()
+			streamer.WatchFailureCount = tc.failures
+
+			_ = client.SendMinuteWatched(streamer)
+
+			if got := streamer.Stream.SpadeURL; got != tc.want {
+				t.Errorf("spade URL = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }
