@@ -20,6 +20,8 @@ type fakeIRC struct {
 	conns chan *ircConn
 	slept chan time.Duration
 	wake  chan struct{}
+	// quiet is how long a connection may say nothing.
+	quiet time.Duration
 
 	mu      sync.Mutex
 	refusal error
@@ -31,11 +33,12 @@ func newFakeIRC() *fakeIRC {
 		conns: make(chan *ircConn, 16),
 		slept: make(chan time.Duration),
 		wake:  make(chan struct{}),
+		quiet: patience,
 	}
 }
 
 func (f *fakeIRC) link() link {
-	return link{dial: f.dial, wait: f.wait}
+	return link{dial: f.dial, wait: f.wait, quiet: f.quiet}
 }
 
 // Refuse makes every dial from now on fail with err.

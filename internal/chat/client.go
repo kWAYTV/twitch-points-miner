@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bufio"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -38,26 +39,48 @@ type Client struct {
 	conn                net.Conn
 	connMu              sync.Mutex
 	link                link
+	// refused is whether Twitch turned the login down on the last connection.
+	// Only run and what it calls use it.
+	refused bool
 }
 
-// link is how a chat reaches Twitch, and how it waits before trying again.
-// wait returns early when stop is closed.
+const (
+	// retryPause is how long a chat waits before it connects again. While
+	// Twitch refuses the login the pause doubles each time, up to
+	// longestRetryPause.
+	retryPause        = 5 * time.Second
+	longestRetryPause = 10 * time.Minute
+	// quietLimit is how long a connection may say nothing before it is asked
+	// for a sign of life, and how long it then has to give one.
+	quietLimit = 90 * time.Second
+)
+
+// link is how a chat reaches Twitch, how it waits before trying again, and
+// how long it lets a connection be quiet. wait returns early when stop is
+// closed.
 type link struct {
-	dial func() (net.Conn, error)
-	wait func(d time.Duration, stop <-chan struct{})
+	dial  func() (net.Conn, error)
+	wait  func(d time.Duration, stop <-chan struct{})
+	quiet time.Duration
 }
 
 func twitchLink() link {
 	return link{
-		dial: dialTwitch,
-		wait: func(d time.Duration, stop <-chan struct{}) { stoppable.Wait(d, stop) },
+		dial:  func() (net.Conn, error) { return dialTLS(twitchAddress) },
+		wait:  func(d time.Duration, stop <-chan struct{}) { stoppable.Wait(d, stop) },
+		quiet: quietLimit,
 	}
 }
 
-func dialTwitch() (net.Conn, error) {
-	addr := net.JoinHostPort(twitchapi.IRC, strconv.Itoa(twitchapi.IRCPort))
-	return net.DialTimeout("tcp", addr, 10*time.Second)
+var twitchAddress = net.JoinHostPort(twitchapi.IRC, strconv.Itoa(twitchapi.IRCPort))
+
+// dialTLS connects to a server whose certificate this computer trusts. The
+// first line sent is the account's token, so it never travels in the clear.
+func dialTLS(address string) (net.Conn, error) {
+	return tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", address, nil)
 }
+
+var errNoAnswer = errors.New("the connection stopped answering")
 
 func NewClient(username, token, channel string, logger Logger, disableAtInNickname bool, anonymizer *privacy.Anonymizer) *Client {
 	return newClient(username, token, channel, logger, disableAtInNickname, anonymizer, twitchLink())
@@ -118,11 +141,17 @@ func (c *Client) Stop() {
 
 func (c *Client) run() {
 	defer close(c.stopped)
+	pause := retryPause
 	for !c.isStopped() {
+		c.refused = false
 		if err := c.connectAndListen(); err != nil && !c.isStopped() {
 			c.logError(err)
 		}
-		c.link.wait(5*time.Second, c.stop)
+		if !c.refused {
+			pause = retryPause
+		}
+		c.link.wait(pause, c.stop)
+		pause = min(2*pause, longestRetryPause)
 	}
 }
 
@@ -150,8 +179,9 @@ func (c *Client) connectAndListen() error {
 	}
 
 	reader := bufio.NewReader(conn)
+	asked := false
 	for {
-		if err := conn.SetReadDeadline(time.Now().Add(90 * time.Second)); err != nil {
+		if err := conn.SetReadDeadline(time.Now().Add(c.link.quiet)); err != nil {
 			return err
 		}
 		line, err := reader.ReadString('\n')
@@ -160,10 +190,19 @@ func (c *Client) connectAndListen() error {
 				if c.isStopped() {
 					return nil
 				}
+				if asked {
+					return errNoAnswer
+				}
+				// A quiet channel and a dead connection look the same.
+				asked = true
+				if err := c.write("PING :alive\r\n"); err != nil {
+					return err
+				}
 				continue
 			}
 			return err
 		}
+		asked = false
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -182,6 +221,7 @@ func (c *Client) connectAndListen() error {
 
 func (c *Client) handleLine(line string) {
 	if isAuthFailure(line) {
+		c.refused = true
 		if c.logger != nil {
 			if c.anonymizer.Enabled() {
 				c.logger.Printf("chat authentication failed")
