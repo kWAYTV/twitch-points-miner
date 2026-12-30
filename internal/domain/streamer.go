@@ -46,6 +46,17 @@ func (s *Streamer) DisplayName() string {
 	return textcase.UpperFirst(s.Username)
 }
 
+// GainsByReason is a copy of what was gained so far, by reason.
+func (s *Streamer) GainsByReason() map[string]HistoryEntry {
+	s.HistoryMu.Lock()
+	defer s.HistoryMu.Unlock()
+	gains := make(map[string]HistoryEntry, len(s.History))
+	for reason, entry := range s.History {
+		gains[reason] = *entry
+	}
+	return gains
+}
+
 // Spend takes points off the balance, which never goes below zero.
 func (s *Streamer) Spend(points int) {
 	s.ChannelPoints -= points

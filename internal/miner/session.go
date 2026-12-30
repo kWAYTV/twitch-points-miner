@@ -161,24 +161,21 @@ func (m *Miner) logSessionEnd(sessionID string, streamers []*domain.Streamer, ra
 	}
 	for _, s := range streamers {
 		change := s.ChannelPoints - m.initialPoints[streamerKey(s)]
-		if change == 0 && len(s.History) == 0 {
+		gains := s.GainsByReason()
+		if change == 0 && len(gains) == 0 {
 			continue
 		}
 		signColor, sign, total := signedChange(change)
 		who := m.nameWithPoints(s)
 		if m.anonymizer.Enabled() {
 			m.logger.EmojiPrintf(":moneybag:", "%s, Total Points [hidden]", who)
-			if s.History != nil {
-				for reason, entry := range s.History {
-					m.logger.Printf("                         %s (%d times, [hidden])", reason, entry.Count)
-				}
+			for reason, entry := range gains {
+				m.logger.Printf("                         %s (%d times, [hidden])", reason, entry.Count)
 			}
 		} else {
 			m.logger.EmojiPrintf(":moneybag:", "%s, Total Points %s%s%d%s", who, signColor, sign, total, colorReset)
-			if s.History != nil {
-				for reason, entry := range s.History {
-					m.logger.Printf("                         %s (%d times, %d gained)", reason, entry.Count, entry.Amount)
-				}
+			for reason, entry := range gains {
+				m.logger.Printf("                         %s (%d times, %d gained)", reason, entry.Count, entry.Amount)
 			}
 		}
 	}
