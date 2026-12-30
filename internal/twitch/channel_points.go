@@ -28,18 +28,19 @@ func (t *Client) LoadChannelPointsContext(streamer *domain.Streamer) (int, error
 	pointsData := channel.Self.CommunityPoints
 	if pointsData == nil {
 		// Channel points are off on this channel.
-		streamer.ChannelPoints, streamer.ActiveMultipliers = 0, nil
+		streamer.SetPoints(0)
+		streamer.SetMultipliers(nil)
 		return 0, nil
 	}
 	balance := pointsData.Balance
-	streamer.ChannelPoints = balance
+	streamer.SetPoints(balance)
 	if len(pointsData.ActiveMultipliers) > 0 {
-		streamer.ActiveMultipliers = pointsData.ActiveMultipliers
+		streamer.SetMultipliers(pointsData.ActiveMultipliers)
 	} else {
-		streamer.ActiveMultipliers = nil
+		streamer.SetMultipliers(nil)
 	}
 	if streamer.Settings.CommunityGoals {
-		streamer.CommunityGoals = parseCommunityGoalsJSON(channel.CommunityPointsSettings.Goals)
+		streamer.SetGoals(parseCommunityGoalsJSON(channel.CommunityPointsSettings.Goals))
 		t.ContributeToCommunityGoals(streamer)
 	}
 	if pointsData.AvailableClaim != nil {

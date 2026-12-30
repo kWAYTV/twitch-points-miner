@@ -59,7 +59,7 @@ func (m *Miner) add(place int, streamer *domain.Streamer) bool {
 		return false
 	}
 	m.initialPointsMu.Lock()
-	m.initialPoints[streamerKey(streamer)] = streamer.ChannelPoints
+	m.initialPoints[streamerKey(streamer)] = streamer.Points()
 	m.initialPointsMu.Unlock()
 	return true
 }

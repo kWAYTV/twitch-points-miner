@@ -223,7 +223,7 @@ func (m *Miner) logSessionEnd(sessionID string, streamers []*domain.Streamer, ra
 func (m *Miner) gainOf(s *domain.Streamer) int {
 	m.initialPointsMu.Lock()
 	defer m.initialPointsMu.Unlock()
-	return s.ChannelPoints - m.initialPoints[streamerKey(s)]
+	return s.Points() - m.initialPoints[streamerKey(s)]
 }
 
 // newSessionID creates a UUID-like string for session logging.

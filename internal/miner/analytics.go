@@ -59,7 +59,7 @@ func (m *Miner) analyticsRecordPoint(streamer *domain.Streamer, delta int, reaso
 		return
 	}
 	if sink := currentAnalyticsSink(); sink != nil {
-		sink.RecordPoint(streamer.Username, streamer.ChannelPoints, delta, reason)
+		sink.RecordPoint(streamer.Username, streamer.Points(), delta, reason)
 	}
 }
 
@@ -82,7 +82,7 @@ func (m *Miner) recordAnalyticsSnapshots(streamers []*domain.Streamer) {
 	if sink := currentAnalyticsSink(); sink != nil {
 		for _, s := range streamers {
 			if s != nil && s.PointsInit {
-				sink.RecordSnapshot(s.Username, s.ChannelPoints, s.IsOnline)
+				sink.RecordSnapshot(s.Username, s.Points(), s.IsOnline)
 			}
 		}
 	}

@@ -100,7 +100,7 @@ func (m *Miner) loadStreamer(name string) (*domain.Streamer, error) {
 		}
 	}
 	s.ChannelID = id
-	prev := s.ChannelPoints
+	prev := s.Points()
 	if _, err := m.loadChannelPointsContextWithIdentityRepair(s); err != nil {
 		m.logger.Printf("context for %s: %v", m.anonymizer.Name(name), err)
 	} else {

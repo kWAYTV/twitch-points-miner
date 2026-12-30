@@ -10,18 +10,20 @@ import (
 	"github.com/kWAYTV/twitch-points-miner/internal/twitchapi"
 )
 
-// ContributeToCommunityGoals mirrors the site behavior by spending points into active community goals.
+// ContributeToCommunityGoals mirrors the site behavior by spending points into
+// active community goals. A second call for a streamer waits for the first, and
+// then asks Twitch anew what was already given.
 func (t *Client) ContributeToCommunityGoals(streamer *domain.Streamer) {
-	if streamer == nil || !streamer.Settings.CommunityGoals || len(streamer.CommunityGoals) == 0 {
+	if streamer == nil || !streamer.Settings.CommunityGoals || !streamer.HasOpenGoal() {
 		return
 	}
-	if !hasActiveCommunityGoal(streamer.CommunityGoals) {
-		return
-	}
+	streamer.Contributing.Lock()
+	defer streamer.Contributing.Unlock()
 
 	op := twitchapi.GQLOperations.UserPointsContribution.With(map[string]interface{}{"channelLogin": streamer.Username})
 	resp, err := t.PostGQL(op)
 	if err != nil {
+		t.goalFailed(streamer, err)
 		return
 	}
 	contribs := jsonvalue.At(resp, "data.user.channel.self.communityPoints.goalContributions")
@@ -39,16 +41,24 @@ func (t *Client) ContributeToCommunityGoals(streamer *domain.Streamer) {
 		if goalID == "" {
 			continue
 		}
-		goal := streamer.CommunityGoals[goalID]
-		if goal == nil {
+		goal := streamer.Goal(goalID)
+		if !goal.Open() {
 			continue
 		}
 		userPoints := jsonvalue.Int(goalContribution["userPointsContributedThisStream"])
 		userLeft := goal.PerStreamUserMaximumContribution - userPoints
-		amount := min(goal.AmountLeft(), userLeft, streamer.ChannelPoints)
+		amount := min(goal.AmountLeft(), userLeft, streamer.Points())
 		if amount > 0 {
-			_ = t.ContributeToCommunityGoal(streamer, goalID, goal.Title, amount)
+			if err := t.ContributeToCommunityGoal(streamer, goalID, goal.Title, amount); err != nil {
+				t.goalFailed(streamer, err)
+			}
 		}
+	}
+}
+
+func (t *Client) goalFailed(streamer *domain.Streamer, err error) {
+	if t.logger != nil {
+		t.logger.Errorf("community goal %s: %v", t.anonymizer.Shown(streamer), err)
 	}
 }
 
@@ -75,14 +85,4 @@ func (t *Client) ContributeToCommunityGoal(streamer *domain.Streamer, goalID, ti
 	}
 	streamer.Spend(amount)
 	return nil
-}
-
-// hasActiveCommunityGoal reports whether any goal is started and still in stock.
-func hasActiveCommunityGoal(goals map[string]*domain.CommunityGoal) bool {
-	for _, goal := range goals {
-		if goal != nil && goal.Status == "STARTED" && goal.IsInStock {
-			return true
-		}
-	}
-	return false
 }

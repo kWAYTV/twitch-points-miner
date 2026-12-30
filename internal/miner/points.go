@@ -16,7 +16,7 @@ func (m *Miner) handlePointsUpdate(streamer *domain.Streamer, previous int, reas
 		m.analyticsRecordPoint(streamer, 0, "")
 		return
 	}
-	delta := streamer.ChannelPoints - previous
+	delta := streamer.Points() - previous
 	m.logPointsDelta(streamer, delta, reason)
 }
 
@@ -26,7 +26,7 @@ func (m *Miner) startCountingFrom(streamer *domain.Streamer) {
 	m.initialPointsMu.Lock()
 	defer m.initialPointsMu.Unlock()
 	if m.initialPoints != nil {
-		m.initialPoints[streamerKey(streamer)] = streamer.ChannelPoints
+		m.initialPoints[streamerKey(streamer)] = streamer.Points()
 	}
 }
 
@@ -59,19 +59,18 @@ func (m *Miner) logPointsDelta(streamer *domain.Streamer, delta int, reason stri
 }
 
 func (m *Miner) handlePubSubGain(streamer *domain.Streamer, earned int, reason string, balance int) {
-	prev := streamer.ChannelPoints
 	prevWatchStreakMissing := true
 	if streamer != nil && streamer.Stream != nil {
 		prevWatchStreakMissing = streamer.Stream.WatchStreakMissing
 	}
 
-	streamer.ChannelPoints = balanceAfterGain(prev, earned, balance)
+	before, after := streamer.ChangePoints(func(points int) int { return balanceAfterGain(points, earned, balance) })
 	if !streamer.PointsInit {
 		streamer.PointsInit = true
 	}
 	delta := earned
 	if delta == 0 {
-		delta = streamer.ChannelPoints - prev
+		delta = after - before
 	}
 	m.logPointsDelta(streamer, delta, reason)
 	m.updateHistory(streamer, reason, earned)
@@ -132,7 +131,7 @@ func (m *Miner) refreshContexts(streamers []*domain.Streamer) {
 			return
 		}
 		s := streamers[i]
-		prev := s.ChannelPoints
+		prev := s.Points()
 		if _, err := m.loadChannelPointsContextWithIdentityRepair(s); err != nil {
 			m.logger.Printf("refresh %s: %v", m.styledStreamerName(s), err)
 		} else {

@@ -8,8 +8,11 @@ import (
 )
 
 type Streamer struct {
-	Username                     string             `json:"username"`
-	ChannelID                    string             `json:"channel_id"`
+	Username  string `json:"username"`
+	ChannelID string `json:"channel_id"`
+	// ChannelPoints, ActiveMultipliers and CommunityGoals are shared by
+	// everything that works on a streamer at once. A streamer in use is read
+	// and changed through the methods for them.
 	ChannelPoints                int                `json:"channel_points"`
 	Settings                     StreamerSettings   `json:"settings"`
 	StreamerURL                  string             `json:"-"`
@@ -29,6 +32,10 @@ type Streamer struct {
 	History                      map[string]*HistoryEntry
 	HistoryMu                    sync.Mutex
 	CommunityGoals               map[string]*CommunityGoal `json:"-"`
+	sharedMu                     sync.Mutex
+	// Contributing is held while points go into the streamer's community
+	// goals, so that two updates at once don't both give.
+	Contributing sync.Mutex `json:"-"`
 }
 
 type ActiveMultiplier struct {
@@ -55,26 +62,6 @@ func (s *Streamer) GainsByReason() map[string]HistoryEntry {
 		gains[reason] = *entry
 	}
 	return gains
-}
-
-// Spend takes points off the balance, which never goes below zero.
-func (s *Streamer) Spend(points int) {
-	s.ChannelPoints -= points
-	if s.ChannelPoints < 0 {
-		s.ChannelPoints = 0
-	}
-}
-
-func (s *Streamer) HasActiveMultipliers() bool {
-	return len(s.ActiveMultipliers) > 0
-}
-
-func (s *Streamer) TotalMultiplier() float64 {
-	total := 0.0
-	for _, mult := range s.ActiveMultipliers {
-		total += mult.Factor
-	}
-	return total
 }
 
 func (s *Streamer) PredictionWindowSeconds(predictionWindow float64) float64 {

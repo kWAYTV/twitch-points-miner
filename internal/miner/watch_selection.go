@@ -136,11 +136,11 @@ func (m *Miner) pickByPriority(slots *watchSlots, priority watchPriority, stream
 		}, "SUBSCRIBED")
 	case watchPriorityPointsAscending:
 		slots.pick(candidates, true, func(a, b watchCandidate) bool {
-			return streamers[a.idx].ChannelPoints < streamers[b.idx].ChannelPoints
+			return streamers[a.idx].Points() < streamers[b.idx].Points()
 		}, "POINTS_ASC")
 	case watchPriorityPointsDescending:
 		slots.pick(candidates, true, func(a, b watchCandidate) bool {
-			return streamers[a.idx].ChannelPoints > streamers[b.idx].ChannelPoints
+			return streamers[a.idx].Points() > streamers[b.idx].Points()
 		}, "POINTS_DESC")
 	}
 }

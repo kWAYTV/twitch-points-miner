@@ -15,7 +15,7 @@ func (p *Client) processPointsEarned(payload map[string]interface{}, channelID s
 	if streamer == nil {
 		return nil
 	}
-	gain, ok := pointGainOf(data, streamer.ChannelPoints)
+	gain, ok := pointGainOf(data, streamer.Points())
 	if !ok {
 		return nil
 	}
