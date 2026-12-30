@@ -90,7 +90,7 @@ func (m *Miner) logIn(streamers []string, useFollowers bool, order domain.Follow
 	tw.SetGameChangeHandler(m.handleGameChange)
 	m.twitch = tw
 	if err := tw.Login(m.Username); err != nil {
-		return nil, nil, fmt.Errorf("login: %w", err)
+		return nil, nil, fmt.Errorf("login: %w", m.anonymizer.WithoutPaths(err))
 	}
 	if !useFollowers {
 		return tw, streamers, nil
@@ -140,7 +140,7 @@ const sessionEndLimit = 5 * time.Second
 func (m *Miner) runPubSub(tw *twitch.Client, streamers []*domain.Streamer, stop <-chan struct{}) {
 	bets, err := betLedger(betLedgerPathFor(m.Username))
 	if err != nil {
-		m.logger.Errorf("could not read the bets of the last run, so their results will be missed: %v", err)
+		m.logger.Errorf("could not read the bets of the last run, so their results will be missed: %v", m.anonymizer.WithoutPaths(err))
 	}
 	client := pubsub.NewClient(
 		tw,

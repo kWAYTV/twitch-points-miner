@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/domain"
+	"github.com/kWAYTV/twitch-points-miner/internal/privacy"
 )
 
 const (
@@ -162,6 +163,17 @@ func TestClient_ContributeToCommunityGoals(t *testing.T) {
 
 		if got := fake.twitch.sent("ContributeCommunityPointsCommunityGoal"); len(got) != 0 {
 			t.Errorf("contributions sent = %v, want none", got)
+		}
+	})
+
+	t.Run("a contribution Twitch refuses, logs anonymised", func(t *testing.T) {
+		client, fake := setupWith(t, privacy.New(true))
+		fake.twitch.answer("ContributeCommunityPointsCommunityGoal", "", ok(`{"data":{"contributeCommunityPointsCommunityGoal":{"error":"GOAL_ENDED"}}}`))
+
+		err := client.ContributeToCommunityGoal(newGoalStreamer(), "goal-1", "New chair", 100)
+
+		if want := "unable to contribute: GOAL_ENDED"; errorText(err) != want {
+			t.Errorf("ContributeToCommunityGoal error = %v, want %s", err, want)
 		}
 	})
 

@@ -78,6 +78,9 @@ func (t *Client) ContributeToCommunityGoal(streamer *domain.Streamer, goalID, ti
 	err := t.mutate(op, "contributeCommunityPointsCommunityGoal")
 	var refused refusedError
 	if errors.As(err, &refused) {
+		if t.anonymizer.Enabled() {
+			return fmt.Errorf("unable to contribute: %s", refused.reason)
+		}
 		return fmt.Errorf("unable to contribute to %s: %s", title, refused.reason)
 	}
 	if err != nil {
