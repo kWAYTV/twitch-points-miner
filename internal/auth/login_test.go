@@ -411,3 +411,22 @@ func TestLogin_UserID(t *testing.T) {
 		}
 	})
 }
+
+// The program can be stopped while it asks who the new login belongs to.
+func TestLogin_Login_savedFirst(t *testing.T) {
+	f := setup(t)
+	f.twitch.Grant("new-token")
+	saved := false
+	f.twitch.OnValidate = func() {
+		_, err := os.Stat(f.cookiesPath)
+		saved = err == nil
+	}
+
+	if err := f.login.Login(f.cookiesPath); err != nil {
+		t.Fatalf("Login: %v", err)
+	}
+
+	if !saved {
+		t.Error("the new login was not saved before the next request")
+	}
+}

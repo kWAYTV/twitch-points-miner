@@ -93,8 +93,11 @@ func (t *Login) Login(cookiesPath string) error {
 	if err := t.runDeviceFlow(); err != nil {
 		return err
 	}
+	if err := t.saveCookies(cookiesPath); err != nil {
+		return err
+	}
 	t.warnOtherAccount()
-	return t.saveCookies(cookiesPath)
+	return nil
 }
 
 func (t *Login) setToken(token string) {

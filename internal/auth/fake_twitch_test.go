@@ -51,7 +51,8 @@ type fakeTwitch struct {
 	// Owners maps an OAuth token to the login of the account it belongs to.
 	Owners map[string]string
 	// Dropped closes every connection to a path in it without an answer.
-	Dropped map[string]bool
+	OnValidate func()
+	Dropped    map[string]bool
 
 	mu             sync.Mutex
 	gqlRequests    []gqlRequest
@@ -107,6 +108,9 @@ func (f *fakeTwitch) TokenRequests() []oauthRequest {
 }
 
 func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
+	if f.OnValidate != nil && r.URL.Path == "/oauth2/validate" {
+		f.OnValidate()
+	}
 	body, _ := io.ReadAll(r.Body)
 	reply := f.record(r, string(body))
 	if f.Dropped[r.URL.Path] {
