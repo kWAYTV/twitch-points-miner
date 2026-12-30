@@ -14,6 +14,11 @@ name: release
 #
 # The release is drafted with its binaries first and published last, after the
 # image is pushed and has started. Whoever sees a release can pull its image.
+#
+# A run that failed halfway can be run again: it finishes the release of the tag
+# the first attempt made. Being slow is a warning here, not a failure.
+#
+# Actions are pinned to a commit, because these jobs can write to the repository.
 on:
   workflow_run:
     workflows: [ci]
@@ -21,8 +26,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 # Releases are made one at a time and never cancelled halfway.
 concurrency:
@@ -35,23 +39,26 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     env:
       # Measured: 70 seconds for a release with five binaries.
       BUDGET_SECONDS: 105
+      BUDGET_WARNS: 1
     outputs:
-      version: ${{ steps.version.outputs.new_version }}
-      tag: ${{ steps.version.outputs.new_tag }}
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - name: Start the clock
         run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       - uses: ./.github/actions/go
         with:
           cache: build
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "~> v2"
           install-only: true
@@ -61,11 +68,21 @@ jobs:
       - name: Check the release config
         run: goreleaser check --config ci/goreleaser.yaml
 
+      # The tag of an earlier attempt at this commit that never got published.
+      - name: Look for an unfinished release
+        id: unfinished
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sh ci/unfinished-release.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       # Reads the commits since the last tag. With nothing to release it creates
       # no tag, and the release steps and the image job are skipped.
       - name: Decide the version
         id: version
-        uses: mathieudutour/github-tag-action@v7
+        if: steps.unfinished.outputs.tag == ''
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7.0.0
         with:
           github_token: ${{ github.token }}
           commit_sha: ${{ github.event.workflow_run.head_sha }}
@@ -73,22 +90,30 @@ jobs:
           tag_prefix: v
           default_bump: false
 
+      - name: Pick the release to make
+        id: release
+        env:
+          TAG: ${{ steps.unfinished.outputs.tag || steps.version.outputs.new_tag }}
+        run: |
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
       - name: Write the release notes
-        if: steps.version.outputs.new_tag != ''
+        if: steps.release.outputs.tag != ''
         env:
           NOTES: ${{ steps.version.outputs.changelog }}
-          TAG: ${{ steps.version.outputs.new_tag }}
-          VERSION: ${{ steps.version.outputs.new_version }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           sh ci/release-notes.sh > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
 
       # A draft: the image job publishes it.
       - name: Draft the release
-        if: steps.version.outputs.new_tag != ''
+        if: steps.release.outputs.tag != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.new_tag }}
+          GORELEASER_CURRENT_TAG: ${{ steps.release.outputs.tag }}
         run: |
           git fetch --tags --force
           goreleaser release --config ci/goreleaser.yaml --clean --release-notes "$RUNNER_TEMP/notes.md"
@@ -103,42 +128,51 @@ jobs:
     if: needs.binaries.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      packages: write
     env:
       # Measured: 86 seconds to build both platforms, push and start the image.
       BUDGET_SECONDS: 130
+      BUDGET_WARNS: 1
       IMAGE: ghcr.io/kwaytv/twitch-points-miner
       VERSION: ${{ needs.binaries.outputs.version }}
     steps:
       - name: Start the clock
         run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.binaries.outputs.tag }}
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # 1.6.1 is also published as 1.6 and as latest.
-      - name: Minor version
-        run: echo "MINOR=${VERSION%.*}" >> "$GITHUB_ENV"
-      - uses: docker/build-push-action@v7
+      # Only the version's own tag, so that nobody gets the image before it has
+      # been started.
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
           build-args: VERSION=${{ env.VERSION }}
-          tags: |
-            ${{ env.IMAGE }}:${{ env.VERSION }}
-            ${{ env.IMAGE }}:${{ env.MINOR }}
-            ${{ env.IMAGE }}:latest
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Start the published image with compose.yaml
-        run: sh ci/smoke.sh
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: sh ci/smoke.sh "$IMAGE@$DIGEST"
+
+      # 1.6.1 is also published as 1.6 and as latest.
+      - name: Move the minor version and latest to it
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: docker buildx imagetools create --tag "$IMAGE:${VERSION%.*}" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
 
       - name: Publish the release
         env:
