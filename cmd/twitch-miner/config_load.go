@@ -21,6 +21,7 @@ func loadOrCreateConfig(path string) (config, error) {
 	// A converted file no longer matches what is on disk, so it is written back
 	// below the way a file in another layout is.
 	migrateSettings(settings)
+	restoreDelayModes(settings)
 	added := fillMissing(settings, defaultConfig())
 	if onDisk == nil || added {
 		if err := writeSettings(path, settings); err != nil {

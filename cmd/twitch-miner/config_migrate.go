@@ -1,6 +1,10 @@
 package main
 
-import "github.com/kWAYTV/twitch-points-miner/internal/domain"
+import (
+	"fmt"
+
+	"github.com/kWAYTV/twitch-points-miner/internal/domain"
+)
 
 // Keys whose behaviour is now fixed. They are dropped from the file.
 var removedSettings = []string{
@@ -77,12 +81,30 @@ func moveOffOldBetTiming(bet, overrides map[string]interface{}) {
 		switch {
 		case delay != nil && (mode == nil || mode == ""):
 			own["delay_mode"] = bet["delay_mode"]
-		case delay == nil && mode != nil && mode != "" && mode != string(domain.DelayModePercentage):
+		case delay == nil && mode != nil && mode != "" && settingName(fmt.Sprint(mode)) != string(domain.DelayModePercentage):
 			own["delay"] = bet["delay"]
 		}
 	}
 	bet["delay_mode"] = string(domain.DefaultBetDelayMode)
 	bet["delay"] = domain.DefaultBetDelay
+}
+
+// restoreDelayModes gives a streamer's delay in seconds the mode it was meant
+// for. Version 1.18 moved bet to a share of the window without looking at the
+// streamers, whose own delay of, say, 10 seconds then meant ten windows.
+func restoreDelayModes(settings map[string]interface{}) {
+	mode, _ := group(settings, "bet")["delay_mode"].(string)
+	if mode = settingName(mode); mode != "" && mode != string(domain.DelayModePercentage) {
+		return
+	}
+	for _, override := range group(settings, "streamer_overrides") {
+		streamer, _ := override.(map[string]interface{})
+		own := group(streamer, "bet")
+		delay, _ := own["delay"].(float64)
+		if ownMode := own["delay_mode"]; delay > 1 && (ownMode == nil || ownMode == "") {
+			own["delay_mode"] = string(domain.DelayModeFromEnd)
+		}
+	}
 }
 
 // moveOffOldBetStrategy gives a file from an older version the current

@@ -275,3 +275,40 @@ func TestLoadOrCreateConfig_olderVersion(t *testing.T) {
 		}
 	})
 }
+
+// Version 1.18 moved the timing for everyone to a share of the window, and left
+// a streamer's own delay in seconds without its mode.
+func TestLoadOrCreateConfig_delayLeftWithoutItsMode(t *testing.T) {
+	for _, tc := range []struct {
+		name, override string
+		wantMode       string
+		wantDelay      float64
+	}{
+		{"seconds without a mode", `{"delay": 10}`, "FROM_END", 10},
+		{"a share without a mode", `{"delay": 0.5}`, "", 0.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			writeFile(t, path, `{"username": "me", "bet": {"delay_mode": "PERCENTAGE", "delay": 0.75}, "streamer_overrides": {"alice": {"bet": `+tc.override+`}}}`)
+
+			cfg, err := loadOrCreateConfig(path)
+
+			if err != nil {
+				t.Fatalf("loadOrCreateConfig error = %v, want none", err)
+			}
+			got := cfg.StreamerOverrides["alice"].Bet
+			if got.DelayMode != tc.wantMode || got.Delay == nil || *got.Delay != tc.wantDelay {
+				t.Errorf("alice's timing = %q %v, want %q %v", got.DelayMode, got.Delay, tc.wantMode, tc.wantDelay)
+			}
+		})
+	}
+
+	t.Run("an old file with a mode in lower case", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "config.json")
+		writeFile(t, path, `{"username": "me", "password": "", "bet": {"delay_mode": "FROM_END", "delay": 6}, "streamer_overrides": {"alice": {"bet": {"delay_mode": "percentage"}}}}`)
+
+		if _, err := loadOrCreateConfig(path); err != nil {
+			t.Errorf("loadOrCreateConfig error = %v, want none", err)
+		}
+	})
+}
