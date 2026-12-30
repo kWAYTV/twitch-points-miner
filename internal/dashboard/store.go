@@ -43,6 +43,7 @@ type StreamerInfo struct {
 	Points      int    `json:"points"`
 	SessionGain int    `json:"session_gain"`
 	Online      bool   `json:"online"`
+	Watching    bool   `json:"watching"`
 	Updated     int64  `json:"updated"`
 }
 
@@ -52,6 +53,7 @@ type streamerState struct {
 	sessionP   int
 	hasSession bool
 	online     bool
+	watching   bool
 }
 
 // Store is safe for concurrent use.

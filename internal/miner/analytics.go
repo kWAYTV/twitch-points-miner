@@ -18,6 +18,8 @@ type AnalyticsSink interface {
 	RecordSnapshot(streamer string, points int, online bool)
 	RecordEvent(event, message string)
 	RecordBet(bet prediction.SettledBet)
+	// RecordWatching is told who is being watched from now on.
+	RecordWatching(streamers []string)
 }
 
 const analyticsSnapshotInterval = 5 * time.Minute
@@ -52,6 +54,18 @@ func recordSettledBet(bet prediction.SettledBet) {
 	if sink := currentAnalyticsSink(); sink != nil {
 		sink.RecordBet(bet)
 	}
+}
+
+func recordWatching(watched []*domain.Streamer) {
+	sink := currentAnalyticsSink()
+	if sink == nil {
+		return
+	}
+	var names []string
+	for _, streamer := range watched {
+		names = append(names, streamer.Username)
+	}
+	sink.RecordWatching(names)
 }
 
 func (m *Miner) analyticsRecordPoint(streamer *domain.Streamer, delta int, reason string) {

@@ -16,7 +16,7 @@ func (s *Store) Streamers() []StreamerInfo {
 	defer s.mu.Unlock()
 	out := make([]StreamerInfo, 0, len(s.streamers))
 	for name, st := range s.streamers {
-		info := StreamerInfo{Name: name, Points: st.last.P, Online: st.online, Updated: st.last.T}
+		info := StreamerInfo{Name: name, Points: st.last.P, Online: st.online, Watching: st.watching, Updated: st.last.T}
 		if st.hasSession {
 			info.SessionGain = st.last.P - st.sessionP
 		}
