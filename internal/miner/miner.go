@@ -61,6 +61,7 @@ type Miner struct {
 	// heartbeatPath is the file the time of each watch round is written to;
 	// empty when no heartbeat is kept.
 	heartbeatPath       string
+	beforeExit          func()
 	activeStreakWatches map[string]streak.ActiveWatch
 	activeStreakMu      sync.Mutex
 }
@@ -86,6 +87,9 @@ type Options struct {
 	// MineFollowers return once it is closed, so that the caller can start
 	// another session, for example with changed settings. Nil never does.
 	Restart <-chan struct{}
+	// BeforeExit runs right before the session ends the program, for example to
+	// send the notifications that are still waiting. Nil does nothing.
+	BeforeExit func()
 }
 
 // New returns a Miner that is ready to Mine and writes to logger. It does not
@@ -112,6 +116,7 @@ func New(options Options, logger *logging.Logger) *Miner {
 		human:               humanize.New(options.Humanize),
 		warmStartCachePath:  warmStartCachePathFor(options.Username),
 		heartbeatPath:       options.HeartbeatPath,
+		beforeExit:          options.BeforeExit,
 		restart:             options.Restart,
 		activeStreakWatches: make(map[string]streak.ActiveWatch),
 	}

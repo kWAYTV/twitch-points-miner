@@ -6,6 +6,7 @@ import (
 	"github.com/kWAYTV/twitch-points-miner/internal/domain"
 	"github.com/kWAYTV/twitch-points-miner/internal/logging"
 	"github.com/kWAYTV/twitch-points-miner/internal/miner"
+	"github.com/kWAYTV/twitch-points-miner/internal/notify"
 	"github.com/kWAYTV/twitch-points-miner/internal/stoppable"
 )
 
@@ -32,11 +33,15 @@ func main() {
 		}()
 
 		startDashboard(cfg.Dashboard, logger)
-		startTelegram(cfg.Telegram)
-		startMatrix(cfg.Matrix)
+		queues := map[string]*notify.Queue{
+			"telegram": startTelegram(cfg.Telegram),
+			"matrix":   startMatrix(cfg.Matrix),
+		}
+		finish := func() { finishNotifying(logger, queues) }
 
 		options := minerOptionsFrom(cfg, loggerSettings)
 		options.Restart = restart
+		options.BeforeExit = finish
 		mine := func() error {
 			session := miner.New(options, logger)
 			if len(cfg.Streamers) > 0 {
@@ -46,6 +51,6 @@ func main() {
 		}
 		keepTrying(mine, logger, func(d time.Duration) bool { return stoppable.Wait(d, restart) })
 		cfg = <-reloaded
-		logger.Close()
+		finish()
 	}
 }

@@ -164,6 +164,9 @@ func (m *Miner) runPubSub(tw *twitch.Client, streamers []*domain.Streamer, stop 
 // shutdown ends the session and the program.
 func (m *Miner) shutdown(sessionID string) {
 	m.endSession(sessionID)
+	if m.beforeExit != nil {
+		m.beforeExit()
+	}
 	os.Exit(0)
 }
 

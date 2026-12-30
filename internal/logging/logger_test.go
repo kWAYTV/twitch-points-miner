@@ -3,6 +3,8 @@ package logging
 import (
 	"bytes"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -308,6 +310,7 @@ func TestLogger_Eventf(t *testing.T) {
 		logger, _ := setup(LoggerSettings{Discord: notify.DiscordSettings{WebhookAPI: discord.URL}})
 
 		logger.Eventf(events.EventStreamerOnline, "%sAlice%s (1.2k points) is Online!", ansi.ColorGreen, ansi.ColorReset)
+		logger.Close()
 
 		want := []notifytest.DiscordMessage{{
 			ContentType: "application/json",
@@ -341,6 +344,7 @@ func TestLogger_Eventf(t *testing.T) {
 		logger, _, _ := setupSaving(t, LoggerSettings{ShowUsername: true, Discord: notify.DiscordSettings{WebhookAPI: discord.URL}}, "tester")
 
 		logger.Eventf(events.EventStreamerOnline, "Alice (1.2k points) is Online!")
+		logger.Close()
 
 		want := []notifytest.DiscordMessage{{
 			ContentType: "application/json",
@@ -358,11 +362,28 @@ func TestLogger_Eventf(t *testing.T) {
 		logger, _ := setup(LoggerSettings{Discord: notify.DiscordSettings{WebhookAPI: discord.URL}})
 
 		logger.Printf("Alice (1.2k points) is Online!")
+		logger.Close()
 
 		if got := discord.Messages(); len(got) != 0 {
 			t.Errorf("discord received %+v, want nothing", got)
 		}
 	})
+}
+
+func TestLogger_slowDiscord(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer server.Close()
+	logger, console := setup(LoggerSettings{Discord: notify.DiscordSettings{WebhookAPI: server.URL}})
+
+	// With Discord still holding its answer back, this returns.
+	logger.Eventf(events.EventStreamerOnline, "Alice is online")
+	close(release)
+	logger.Close()
+
+	if got, want := console.String(), "[INFO] 15:04 25/11/26: Alice is online\n"; got != want {
+		t.Errorf("console shows %q, want %q", got, want)
+	}
 }
 
 func TestLogger_EmojiEventf(t *testing.T) {

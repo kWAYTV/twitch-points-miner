@@ -31,6 +31,7 @@ func setupDiscord(t *testing.T, eventNames ...string) (*DiscordWebhook, *notifyt
 	discord := notifytest.NewFakeDiscord(t)
 	log := &fakeLog{}
 	webhook := newDiscordWebhook(DiscordSettings{WebhookAPI: discord.URL, Events: eventNames}, log.Printf)
+	withoutWaits(webhook.delivery)
 	return webhook, discord, log
 }
 

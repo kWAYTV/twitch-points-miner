@@ -28,7 +28,7 @@ type Logger struct {
 	base     *log.Logger
 	settings LoggerSettings
 	username string
-	discord  *notify.DiscordWebhook
+	discord  *notify.Queue
 	now      func() time.Time
 	// file is the open log file, nil when there is none.
 	file io.Closer
@@ -40,8 +40,13 @@ func NewLogger(settings LoggerSettings, username string) *Logger {
 	return newLogger(os.Stdout, "log", settings, username, time.Now)
 }
 
-// Close closes the log file. Whatever is logged after it only reaches the console.
+// notifyLimit is how long closing waits for Discord messages still to be sent.
+const notifyLimit = 3 * time.Second
+
+// Close sends the Discord messages still waiting and closes the log file.
+// Whatever is logged after it only reaches the console.
 func (l *Logger) Close() {
+	l.discord.Close(notifyLimit)
 	if l.file != nil {
 		_ = l.file.Close()
 	}
@@ -75,13 +80,16 @@ func newLogger(console io.Writer, logDir string, settings LoggerSettings, userna
 }
 
 func newLoggerTo(output io.Writer, settings LoggerSettings, username string, now func() time.Time) *Logger {
-	return &Logger{
+	logger := &Logger{
 		base:     log.New(output, "", 0),
 		settings: settings,
 		username: username,
-		discord:  notify.NewDiscordWebhook(settings.Discord),
 		now:      now,
 	}
+	if webhook := notify.NewDiscordWebhook(settings.Discord); webhook != nil {
+		logger.discord = notify.NewQueue("discord", webhook)
+	}
+	return logger
 }
 
 func (l *Logger) log(level, emoji, format string, args ...interface{}) {
@@ -98,9 +106,7 @@ func (l *Logger) logEvent(level, emoji string, event events.Event, format string
 		// event described from the account's side, taken before the line gets its
 		// time and login.
 		described := notify.Describe(message)
-		if l.discord != nil {
-			l.discord.Send(described, event)
-		}
+		l.discord.Send(described, event)
 		publish(event, described)
 	}
 	l.base.Print(consoleLine(l.settings, l.username, level, emojiFor(emoji, event), message, l.now()))
