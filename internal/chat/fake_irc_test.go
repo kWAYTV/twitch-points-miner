@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bufio"
+	"context"
 	"net"
 	"strings"
 	"sync"
@@ -22,6 +23,9 @@ type fakeIRC struct {
 	wake  chan struct{}
 	// quiet is how long a connection may say nothing.
 	quiet time.Duration
+	// hang makes every dial wait until it is given up; dialling hears of each.
+	hang     bool
+	dialling chan struct{}
 
 	mu      sync.Mutex
 	refusal error
@@ -30,10 +34,11 @@ type fakeIRC struct {
 
 func newFakeIRC() *fakeIRC {
 	return &fakeIRC{
-		conns: make(chan *ircConn, 16),
-		slept: make(chan time.Duration),
-		wake:  make(chan struct{}),
-		quiet: patience,
+		conns:    make(chan *ircConn, 16),
+		slept:    make(chan time.Duration),
+		wake:     make(chan struct{}),
+		quiet:    patience,
+		dialling: make(chan struct{}, 16),
 	}
 }
 
@@ -55,7 +60,12 @@ func (f *fakeIRC) RefuseOnce(err error) {
 	f.refusal, f.once = err, true
 }
 
-func (f *fakeIRC) dial() (net.Conn, error) {
+func (f *fakeIRC) dial(ctx context.Context) (net.Conn, error) {
+	if f.hang {
+		f.dialling <- struct{}{}
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
 	f.mu.Lock()
 	err := f.refusal
 	if f.once {

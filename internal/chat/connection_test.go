@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"context"
 	"io"
 	"log"
 	"net/http/httptest"
@@ -22,7 +23,7 @@ func TestDialTLS(t *testing.T) {
 		server.StartTLS()
 		defer server.Close()
 
-		conn, err := dialTLS(server.Listener.Addr().String())
+		conn, err := dialTLS(context.Background(), server.Listener.Addr().String())
 
 		if err == nil {
 			conn.Close()
@@ -36,7 +37,7 @@ func TestDialTLS(t *testing.T) {
 		server := httptest.NewServer(nil)
 		defer server.Close()
 
-		conn, err := dialTLS(server.Listener.Addr().String())
+		conn, err := dialTLS(context.Background(), server.Listener.Addr().String())
 
 		if err == nil {
 			conn.Close()

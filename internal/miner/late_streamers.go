@@ -38,6 +38,9 @@ func (m *Miner) lookUpLate() []*domain.Streamer {
 	var found []*domain.Streamer
 	var late []target
 	for _, missing := range m.late {
+		if m.stopped() {
+			return found
+		}
 		streamer, err := m.loadStreamer(missing.name)
 		if err != nil {
 			m.logger.Debugf("look up %s: %v", m.anonymizer.Name(missing.name), err)

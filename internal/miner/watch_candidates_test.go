@@ -122,6 +122,17 @@ func TestMiner_watchCandidates(t *testing.T) {
 		}
 	})
 
+	t.Run("the session has ended", func(t *testing.T) {
+		h := setup(t, options)
+		alice := h.live("alice", "1", "Poker")
+		h.miner.stop = make(chan struct{})
+		h.miner.halt()
+
+		if got := h.miner.watchCandidates([]*domain.Streamer{alice}, h.now); len(got) != 0 {
+			t.Errorf("watchCandidates() = %+v, want none", got)
+		}
+	})
+
 	t.Run("a streamer on a priority game with a pending streak", func(t *testing.T) {
 		h := setup(t, options)
 		alice := h.live("alice", "1", "Chess")

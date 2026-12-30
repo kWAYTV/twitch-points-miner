@@ -113,6 +113,10 @@ func (p *Presence) LeaveAll() {
 		delete(p.clients, key)
 	}
 	p.mu.Unlock()
+	// All are told before any is waited for, so that they end side by side.
+	for _, client := range clients {
+		client.signalStop()
+	}
 	for _, client := range clients {
 		client.Stop()
 	}

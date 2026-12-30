@@ -62,6 +62,9 @@ func (p *Client) pollPendingClaims(stop <-chan struct{}) {
 
 func (p *Client) checkPendingClaims() {
 	for _, streamer := range p.followed() {
+		if p.stopped() {
+			return
+		}
 		if streamer == nil || streamer.Username == "" || streamer.ChannelID == "" {
 			continue
 		}

@@ -107,3 +107,15 @@ func TestMiner_loadStreamers_stopped(t *testing.T) {
 		t.Errorf("loaded %q after the session ended, want nobody", logins(got))
 	}
 }
+
+func TestMiner_lookUpLate_stopped(t *testing.T) {
+	h := setup(t, Options{})
+	h.twitch.Channels["alice"] = &fakeChannel{ID: "1"}
+	h.miner.late = []target{{0, "alice"}}
+	h.miner.stop = make(chan struct{})
+	h.miner.halt()
+
+	if got := h.miner.lookUpLate(); len(got) != 0 {
+		t.Errorf("found %q after the session ended, want nobody", logins(got))
+	}
+}

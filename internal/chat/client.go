@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bufio"
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -33,12 +34,14 @@ type Client struct {
 	logger              Logger
 	anonymizer          *privacy.Anonymizer
 	disableAtInNickname bool
-	stop                chan struct{}
-	stopped             chan struct{}
-	started             atomic.Bool
-	conn                net.Conn
-	connMu              sync.Mutex
-	link                link
+	// session is over once Stop is called.
+	session context.Context
+	end     context.CancelFunc
+	stopped chan struct{}
+	started atomic.Bool
+	conn    net.Conn
+	connMu  sync.Mutex
+	link    link
 	// refused is whether Twitch turned the login down on the last connection.
 	// Only run and what it calls use it.
 	refused bool
@@ -56,17 +59,17 @@ const (
 )
 
 // link is how a chat reaches Twitch, how it waits before trying again, and
-// how long it lets a connection be quiet. wait returns early when stop is
-// closed.
+// how long it lets a connection be quiet. dial gives up when its context ends,
+// and wait returns early when stop is closed.
 type link struct {
-	dial  func() (net.Conn, error)
+	dial  func(ctx context.Context) (net.Conn, error)
 	wait  func(d time.Duration, stop <-chan struct{})
 	quiet time.Duration
 }
 
 func twitchLink() link {
 	return link{
-		dial:  func() (net.Conn, error) { return dialTLS(twitchAddress) },
+		dial:  func(ctx context.Context) (net.Conn, error) { return dialTLS(ctx, twitchAddress) },
 		wait:  func(d time.Duration, stop <-chan struct{}) { stoppable.Wait(d, stop) },
 		quiet: quietLimit,
 	}
@@ -76,8 +79,9 @@ var twitchAddress = net.JoinHostPort(twitchapi.IRC, strconv.Itoa(twitchapi.IRCPo
 
 // dialTLS connects to a server whose certificate this computer trusts. The
 // first line sent is the account's token, so it never travels in the clear.
-func dialTLS(address string) (net.Conn, error) {
-	return tls.DialWithDialer(&net.Dialer{Timeout: 10 * time.Second}, "tcp", address, nil)
+func dialTLS(ctx context.Context, address string) (net.Conn, error) {
+	dialer := tls.Dialer{NetDialer: &net.Dialer{Timeout: 10 * time.Second}}
+	return dialer.DialContext(ctx, "tcp", address)
 }
 
 var errNoAnswer = errors.New("the connection stopped answering")
@@ -87,6 +91,7 @@ func NewClient(username, token, channel string, logger Logger, disableAtInNickna
 }
 
 func newClient(username, token, channel string, logger Logger, disableAtInNickname bool, anonymizer *privacy.Anonymizer, link link) *Client {
+	session, end := context.WithCancel(context.Background())
 	return &Client{
 		username:            domain.LoginKey(username),
 		channel:             domain.LoginKey(channel),
@@ -94,7 +99,8 @@ func newClient(username, token, channel string, logger Logger, disableAtInNickna
 		logger:              logger,
 		anonymizer:          anonymizer,
 		disableAtInNickname: disableAtInNickname,
-		stop:                make(chan struct{}),
+		session:             session,
+		end:                 end,
 		stopped:             make(chan struct{}),
 		link:                link,
 	}
@@ -128,15 +134,16 @@ func (c *Client) logError(err error) {
 // Stop ends the chat and returns once it has. A client that was never started
 // has nothing to wait for.
 func (c *Client) Stop() {
-	select {
-	case <-c.stop:
-	default:
-		close(c.stop)
-		c.closeConn()
-	}
+	c.signalStop()
 	if c.started.Load() {
 		<-c.stopped
 	}
+}
+
+// signalStop tells the chat to end without waiting for it.
+func (c *Client) signalStop() {
+	c.end()
+	c.closeConn()
 }
 
 func (c *Client) run() {
@@ -150,13 +157,13 @@ func (c *Client) run() {
 		if !c.refused {
 			pause = retryPause
 		}
-		c.link.wait(pause, c.stop)
+		c.link.wait(pause, c.session.Done())
 		pause = min(2*pause, longestRetryPause)
 	}
 }
 
 func (c *Client) connectAndListen() error {
-	conn, err := c.link.dial()
+	conn, err := c.link.dial(c.session)
 	if err != nil {
 		return err
 	}
@@ -275,10 +282,5 @@ func (c *Client) setConn(conn net.Conn) {
 }
 
 func (c *Client) isStopped() bool {
-	select {
-	case <-c.stop:
-		return true
-	default:
-		return false
-	}
+	return c.session.Err() != nil
 }
