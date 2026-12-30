@@ -155,7 +155,8 @@ const olderConfigConverted = `{
   "dashboard": {
     "enabled": false,
     "host": "0.0.0.0",
-    "port": 8080
+    "port": 8080,
+    "allowed_hosts": []
   },
 
   "emojis": true,
@@ -213,7 +214,7 @@ func TestLoadOrCreateConfig_olderVersion(t *testing.T) {
 			},
 			AnonymizeLogs: true,
 			Discord:       discordConfig{Webhook: "https://discord.com/api/webhooks/1/a", Events: []string{"BET_WIN"}},
-			Dashboard:     dashboardConfig{Enabled: false, Host: "0.0.0.0", Port: 8080},
+			Dashboard:     dashboardConfig{Enabled: false, Host: "0.0.0.0", Port: 8080, AllowedHosts: []string{}},
 			Telegram:      telegramConfig{ChatID: "42", Token: "123:abc", Events: []string{}, Silent: true},
 			Matrix:        matrixConfig{Events: []string{}},
 			StreamerOverrides: map[string]streamerSettingsConfig{

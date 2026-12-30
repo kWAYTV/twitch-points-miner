@@ -61,11 +61,24 @@ type Store struct {
 
 	mu        sync.Mutex
 	streamers map[string]*streamerState
+	// whole marks the files, by path, that are known to end in a line break.
+	whole map[string]bool
+	// failing is set from a failed write until the next one that works, so
+	// that a full disk is reported once.
+	failing bool
+	logf    func(format string, args ...interface{})
 }
 
 // NewStore opens (creating if needed) the analytics directory.
 func NewStore(dir string) (*Store, error) {
 	return newStore(dir, time.Now)
+}
+
+// LogTo makes the store report on logf when it cannot save history.
+func (s *Store) LogTo(logf func(format string, args ...interface{})) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.logf = logf
 }
 
 // NewStoreAt is NewStore with a clock of the caller's, for filling a store
@@ -78,7 +91,7 @@ func newStore(dir string, now func() time.Time) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	s := &Store{dir: dir, now: now, streamers: make(map[string]*streamerState)}
+	s := &Store{dir: dir, now: now, streamers: make(map[string]*streamerState), whole: make(map[string]bool)}
 	files, _ := filepath.Glob(filepath.Join(dir, "*"+pointsSuffix))
 	for _, f := range files {
 		name := strings.TrimSuffix(filepath.Base(f), pointsSuffix)

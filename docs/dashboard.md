@@ -17,7 +17,8 @@ Every view has its own address, such as `http://localhost:5000/#some_channel`, s
 "dashboard": {
   "enabled": true,
   "host": "127.0.0.1",
-  "port": 5000
+  "port": 5000,
+  "allowed_hosts": []
 }
 ```
 
@@ -28,6 +29,14 @@ It is on by default at <http://localhost:5000>. Set `enabled` to `false` to turn
 With the default `host` of `127.0.0.1` the page only answers on the machine the miner runs on. Set `host` to `0.0.0.0` to answer on every network interface.
 
 The environment variable `TCPM_DASHBOARD_ADDR` (for example `0.0.0.0:8080`) overrides both `host` and `port`. Its older name, `TCPM_ANALYTICS_ADDR`, still works; when both are set, `TCPM_DASHBOARD_ADDR` is used. The Docker image sets the address to `0.0.0.0:5000` so the page is reachable through the published port, whatever the config says.
+
+The page opens under an IP address, a name without a dot such as `localhost` or `nas`, and names ending in `.local`, `.lan`, `.internal`, `.home.arpa` or `.localhost`. Under any other name, for example the domain of a reverse proxy, it is refused until you add that name:
+
+```json
+"allowed_hosts": ["miner.example.com"]
+```
+
+This stops websites from reading the dashboard through your browser.
 
 **The dashboard has no login.** Anyone who can reach the port can read your balances and activity. Keep it on your own network or behind a reverse proxy that adds authentication, and never open the port to the internet. In `compose.yaml`, publishing the port as `"127.0.0.1:5000:5000"` keeps it on the Docker host.
 

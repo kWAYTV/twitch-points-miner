@@ -113,6 +113,7 @@ Explained in [dashboard](dashboard.md).
 | `dashboard.enabled` | `true` | Record history and serve the web page. |
 | `dashboard.host` | `"127.0.0.1"` | Address to listen on. `0.0.0.0` answers on every interface. |
 | `dashboard.port` | `5000` | Port to listen on. |
+| `dashboard.allowed_hosts` | `[]` | Domain names the page may be opened under. IP addresses and names of the local network always work. |
 
 ## Console and logs
 
@@ -171,7 +172,7 @@ These override the file and are mostly useful in containers.
 |---|---|
 | `TCPM_CONFIG` | Path of `config.json`. |
 | `TCPM_DATA_DIR` | Folder for `config.json`, `cookies/`, `log/` and `analytics/`. |
-| `TCPM_ANALYTICS_ADDR` | Dashboard listen address, for example `0.0.0.0:8080`. Overrides `dashboard.host` and `dashboard.port`. |
+| `TCPM_DASHBOARD_ADDR` | Dashboard listen address, for example `0.0.0.0:8080`. Overrides `dashboard.host` and `dashboard.port`. Its older name, `TCPM_ANALYTICS_ADDR`, still works. |
 | `TCPM_DISABLE_AUTO_UPDATE` | `1` turns the self-updater off whatever the config says. |
 | `TZ` | Time zone for timestamps in a container. |
 
