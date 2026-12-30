@@ -1,6 +1,7 @@
 package twitch
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"testing"
@@ -163,7 +164,7 @@ func TestClient_SendMinuteWatched_Playlist(t *testing.T) {
 		if want := []string{"error: minute watch Streamer: stream segment returned status 503"}; !equal(fake.logger.Lines, want) {
 			t.Errorf("logged %q, want %q", fake.logger.Lines, want)
 		}
-		if want := []string{"https://video.example/media/three.ts"}; !equal(fake.twitch.Watched, want) {
+		if want := allSegments; !equal(fake.twitch.Watched, want) {
 			t.Errorf("segments asked for = %v, want %v", fake.twitch.Watched, want)
 		}
 		if streamer.Stream.PlaylistURL != "" {
@@ -254,6 +255,63 @@ func TestClient_SendMinuteWatched_Playlist(t *testing.T) {
 			"error: minute watch Streamer: stream segment request failed: connection refused",
 		}
 		if !equal(fake.logger.Lines, want) {
+			t.Errorf("logged %q, want %q", fake.logger.Lines, want)
+		}
+	})
+
+	t.Run("the first segment down", func(t *testing.T) {
+		client, fake := setup(t)
+		serveLiveStream(fake.twitch)
+		fake.twitch.serve(firstSegment, down("connection refused"))
+
+		err := client.SendMinuteWatched(newWatchedStreamer())
+
+		if err != nil {
+			t.Fatalf("SendMinuteWatched error = %v, want none", err)
+		}
+		if want := allSegments[:1]; !equal(fake.twitch.Watched, want) {
+			t.Errorf("segments asked for = %v, want %v", fake.twitch.Watched, want)
+		}
+	})
+
+	t.Run("a second minute", func(t *testing.T) {
+		client, fake := setup(t)
+		serveLiveStream(fake.twitch)
+		streamer := newWatchedStreamer()
+		_ = client.SendMinuteWatched(streamer)
+
+		_ = client.SendMinuteWatched(streamer)
+
+		if want := append(append([]string{}, allSegments...), allSegments...); !equal(fake.twitch.Watched, want) {
+			t.Errorf("segments asked for = %v, want %v", fake.twitch.Watched, want)
+		}
+	})
+
+	// A slow connection gets through part of the list, which is no failure.
+	t.Run("time running out after the first segment", func(t *testing.T) {
+		client, fake := setup(t)
+		serveLiveStream(fake.twitch)
+		fake.twitch.serve(secondSegment, reply{err: context.DeadlineExceeded})
+		streamer := newWatchedStreamer()
+
+		_ = client.SendMinuteWatched(streamer)
+
+		if len(fake.logger.Lines) != 0 {
+			t.Errorf("logged %q, want nothing", fake.logger.Lines)
+		}
+		if streamer.Stream.PlaylistURL == "" {
+			t.Error("the playlist URL was forgotten, want it kept")
+		}
+	})
+
+	t.Run("time running out on the first segment", func(t *testing.T) {
+		client, fake := setup(t)
+		serveLiveStream(fake.twitch)
+		fake.twitch.serve(firstSegment, reply{err: context.DeadlineExceeded})
+
+		_ = client.SendMinuteWatched(newWatchedStreamer())
+
+		if want := []string{"error: minute watch Streamer: stream segment request failed: context deadline exceeded"}; !equal(fake.logger.Lines, want) {
 			t.Errorf("logged %q, want %q", fake.logger.Lines, want)
 		}
 	})
