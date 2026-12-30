@@ -11,7 +11,7 @@ func (p *Client) processPointsEarned(payload map[string]interface{}, channelID s
 	if data == nil {
 		return nil
 	}
-	streamer := p.streamerMap[channelID]
+	streamer := p.streamer(channelID)
 	if streamer == nil {
 		return nil
 	}

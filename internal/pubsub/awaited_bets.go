@@ -13,7 +13,7 @@ import (
 func (p *Client) followAwaitedBets() {
 	p.dropOverdueBets()
 	for _, bet := range p.bets.Awaited() {
-		streamer := p.streamerMap[bet.ChannelID]
+		streamer := p.streamer(bet.ChannelID)
 		if streamer == nil {
 			// The channel is not mined any more; the bet still has a result.
 			streamer = &domain.Streamer{Username: bet.Streamer, ChannelID: bet.ChannelID}

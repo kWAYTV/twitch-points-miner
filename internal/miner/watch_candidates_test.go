@@ -259,7 +259,7 @@ func TestMiner_refreshStreamForPreference(t *testing.T) {
 	options := Options{Username: "account"}
 
 	t.Run("before login", func(t *testing.T) {
-		m := New(Options{})
+		m := New(Options{}, nil)
 		alice := onlineStreamer("alice", "1", "")
 
 		m.refreshStreamForPreference(alice)

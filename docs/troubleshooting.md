@@ -4,9 +4,13 @@
 
 `Twitch login expired: restart the miner and enter the new code at twitch.tv/activate`, also sent as a `LOGIN_EXPIRED` notification, means Twitch answers every request with a refusal. Nothing is earned until you log in again: restart the miner and enter the code it prints.
 
+## Twitch cannot be reached
+
+`Could not start: ... Trying again in 30s.` means Twitch did not answer when the miner started. It keeps trying, up to ten minutes apart, with the saved login. `could not look up <streamer>, trying again later` means the same for one streamer: the others are mined meanwhile, and this one joins once Twitch answers.
+
 ## The login code expired, or I want another account
 
-Restart the miner to get a new code. To log in from scratch or with a different account, delete `cookies/<username>.json` and restart. In Docker the file is in `./data/cookies/`.
+A new code is shown by itself after the old one expired. To log in from scratch or with a different account, delete `cookies/<username>.json` and restart. In Docker the file is in `./data/cookies/`.
 
 ## The container cannot write to `./data`
 
@@ -82,7 +86,7 @@ Set `timezone` in `config.json` to an IANA name such as `Europe/Madrid`. In Dock
 ## I need more detail in the logs
 
 - `show_watch_queue` explains who is being watched and why.
-- `save_logs` also writes the console output to `log/<username>.log`.
+- `save_logs` also writes the console output to `log/<username>.log`. At 20 MB the file is set aside as `<username>.log.1`, replacing the one before it.
 - `"debug": true` adds a summary of each request. `"debug": "full"` also adds full payloads, which include private data: do not share them unredacted. Versions before this one also wrote the login token there: if you shared such a log, disconnect the login at [twitch.tv/settings/connections](https://www.twitch.tv/settings/connections) and log in again. Full payloads are left out while `anonymize_logs` is on.
 
 When reporting a bug, turn on `anonymize_logs` to replace streamer names and balances with stand-ins before you paste a log.

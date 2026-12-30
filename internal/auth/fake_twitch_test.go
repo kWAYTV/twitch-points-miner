@@ -48,6 +48,8 @@ type fakeTwitch struct {
 	// Tokens answers each poll for a token in turn. Once they run out, the
 	// authorization is still pending.
 	Tokens []answer
+	// Owners maps an OAuth token to the login of the account it belongs to.
+	Owners map[string]string
 	// Dropped closes every connection to a path in it without an answer.
 	Dropped map[string]bool
 
@@ -66,6 +68,7 @@ func startFakeTwitch(t *testing.T) *fakeTwitch {
 	t.Helper()
 	twitch := &fakeTwitch{
 		Users:   map[string]string{},
+		Owners:  map[string]string{},
 		Device:  answer{Status: http.StatusOK, Body: deviceGranted},
 		Dropped: map[string]bool{},
 	}
@@ -149,6 +152,9 @@ func (f *fakeTwitch) record(r *http.Request, body string) answer {
 		next := f.Tokens[0]
 		f.Tokens = f.Tokens[1:]
 		return next
+	}
+	if login, ok := f.Owners[strings.TrimPrefix(r.Header.Get("Authorization"), "OAuth ")]; ok && r.URL.Path == "/oauth2/validate" {
+		return answer{Status: http.StatusOK, Body: fmt.Sprintf(`{"login": %q}`, login)}
 	}
 	return answer{Status: http.StatusNotFound}
 }

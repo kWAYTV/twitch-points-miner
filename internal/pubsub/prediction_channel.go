@@ -12,7 +12,7 @@ import (
 
 func (p *Client) processPredictionChannel(topic string, payload map[string]interface{}) error {
 	channelID := topicChannelID(topic, predictionsChannelTopic)
-	streamer := p.streamerMap[channelID]
+	streamer := p.streamer(channelID)
 	if streamer == nil || !streamer.Settings.MakePredictions {
 		return nil
 	}

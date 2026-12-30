@@ -41,12 +41,11 @@ type Account interface {
 }
 
 type Client struct {
-	account     Account
-	logger      Logger
-	anonymizer  *privacy.Anonymizer
-	env         environment
-	streamers   []*domain.Streamer
-	streamerMap map[string]*domain.Streamer
+	account    Account
+	logger     Logger
+	anonymizer *privacy.Anonymizer
+	env        environment
+	following  following
 	// reacting holds what is being answered after a human pause, so a
 	// message Twitch repeats meanwhile is not answered twice.
 	reacting   map[string]struct{}
@@ -129,19 +128,11 @@ func newClient(
 	handlers Handlers,
 	bets *prediction.Ledger,
 ) *Client {
-	streamerMap := make(map[string]*domain.Streamer)
-	for _, s := range streamers {
-		if s.ChannelID != "" {
-			streamerMap[s.ChannelID] = s
-		}
-	}
 	client := &Client{
 		account:         account,
 		logger:          logger,
 		anonymizer:      anonymizer,
 		env:             env,
-		streamers:       streamers,
-		streamerMap:     streamerMap,
 		reacting:        make(map[string]struct{}),
 		predictions:     make(map[string]*prediction.Event),
 		seenPredictions: make(map[string]struct{}),
@@ -150,6 +141,7 @@ func newClient(
 		onBetSettled:    handlers.BetSettled,
 		bets:            bets,
 	}
+	client.following.add(streamers)
 	client.followAwaitedBets()
 	return client
 }
@@ -162,12 +154,26 @@ func (p *Client) Start(stop <-chan struct{}) {
 		p.logger.Errorf("PubSub topic error: %v", err)
 		return
 	}
+	p.listenTo(topics)
 	p.work.Go(func() { p.pollPendingClaims(stop) })
 	p.work.Go(func() { p.watchOverdueBets(stop) })
-	batches := chunkTopics(topics, 50)
-	for i, batch := range batches {
-		idx := i + 1
-		p.work.Go(func() { p.run(idx, batch, stop) })
+}
+
+// Follow adds streamers to a client that was started, on connections of their own.
+func (p *Client) Follow(streamers []*domain.Streamer) {
+	p.following.add(streamers)
+	topics, err := p.buildTopics()
+	if err != nil {
+		p.logger.Errorf("PubSub topic error: %v", err)
+		return
+	}
+	p.listenTo(topics)
+}
+
+// listenTo opens connections for the topics that have none yet.
+func (p *Client) listenTo(topics []string) {
+	for _, connection := range p.following.connect(topics) {
+		p.work.Go(func() { p.run(connection.index, connection.topics, p.stop) })
 	}
 }
 

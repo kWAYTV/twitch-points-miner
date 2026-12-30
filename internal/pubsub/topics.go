@@ -43,7 +43,7 @@ func (p *Client) buildTopics() ([]string, error) {
 	if userID == "" {
 		return nil, fmt.Errorf("no user id for pubsub")
 	}
-	return topicsFor(userID, p.streamers), nil
+	return topicsFor(userID, p.followed()), nil
 }
 
 // topicsFor lists the topics to listen to: the account's own, then each

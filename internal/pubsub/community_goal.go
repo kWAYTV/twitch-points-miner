@@ -7,7 +7,7 @@ import (
 
 func (p *Client) processCommunityPointChannel(topic string, payload map[string]interface{}) error {
 	channelID := topicChannelID(topic, communityPointsChannelTopic)
-	streamer := p.streamerMap[channelID]
+	streamer := p.streamer(channelID)
 	if streamer == nil || !streamer.Settings.CommunityGoals {
 		return nil
 	}

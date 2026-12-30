@@ -7,10 +7,10 @@ import (
 	"github.com/kWAYTV/twitch-points-miner/internal/streak"
 )
 
-func (m *Miner) streakRecovery(streamers []*domain.Streamer, stop <-chan struct{}) {
+func (m *Miner) streakRecovery(streamers func() []*domain.Streamer, stop <-chan struct{}) {
 	ticks := m.human.Every(60*time.Minute, periodSpread, stop)
 	for {
-		m.recoverStreaks(streamers)
+		m.recoverStreaks(streamers())
 
 		select {
 		case <-ticks:
@@ -26,7 +26,11 @@ func (m *Miner) recoverStreaks(streamers []*domain.Streamer) {
 	expiringstreaks := 0
 	savedstreaks := 0
 	for _, s := range streamers {
-		if saved, err := m.twitch.RecoverStreak(s); err == nil {
+		saved, err := m.twitch.RecoverStreak(s)
+		if m.stopped() {
+			return
+		}
+		if err == nil {
 			if saved {
 				expiringstreaks += 1
 				savedstreaks += 1

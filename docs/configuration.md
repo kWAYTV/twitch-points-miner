@@ -124,7 +124,7 @@ Explained in [dashboard](dashboard.md).
 | `show_game` | `true` | Show what a streamer is playing. |
 | `show_drops_progress` | `false` | Log drop progress at each inventory check. |
 | `show_watch_queue` | `false` | Explain which streamers got the watch slots and why. |
-| `save_logs` | `false` | Also write the console output to `log/<username>.log`. |
+| `save_logs` | `false` | Also write the console output to `log/<username>.log`, which starts again at 20 MB. The full one is kept as `<username>.log.1`. |
 | `timezone` | `null` (detect) | IANA name such as `Europe/Madrid`, for systems that cannot detect it. |
 | `anonymize_logs` | `false` | Replace streamer names and balances in logs with stand-ins. Also leaves out the login `show_username` adds. |
 | `debug` | `false` | `true` logs a summary of each request. `"full"` also logs full payloads, which are left out while logs are anonymised. |

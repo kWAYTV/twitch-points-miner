@@ -52,11 +52,11 @@ func (t *Client) PostGQLDecode(payload interface{}, out interface{}) error {
 		return fmt.Errorf("GQL %s: Twitch answered with status %d", operationLabel(payload, false), resp.StatusCode)
 	}
 
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
 	if t.deepDebugEnabled() {
-		respBody, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return err
-		}
 		t.deepDebugf(
 			"GQL %s | Status %d | Headers: %v | Request: %s | Response: %s",
 			operationLabel(payload, false),
@@ -65,18 +65,33 @@ func (t *Client) PostGQLDecode(payload interface{}, out interface{}) error {
 			strings.TrimSpace(string(body)),
 			strings.TrimSpace(string(respBody)),
 		)
-		if out == nil {
-			return nil
-		}
-		return json.Unmarshal(respBody, out)
 	}
-
+	if reason := failedAltogether(respBody); reason != "" {
+		return fmt.Errorf("GQL %s: %s", operationLabel(payload, false), reason)
+	}
 	if out == nil {
-		_, _ = io.Copy(io.Discard, resp.Body)
 		return nil
 	}
-	dec := json.NewDecoder(resp.Body)
-	return dec.Decode(out)
+	return json.NewDecoder(bytes.NewReader(respBody)).Decode(out)
+}
+
+// failedAltogether words the errors of an answer that has nothing else in it,
+// or returns "". An answer can carry an error about one part and still hold
+// the rest, which is left to whoever asked.
+func failedAltogether(answer []byte) string {
+	var envelope struct {
+		Data   map[string]interface{} `json:"data"`
+		Errors interface{}            `json:"errors"`
+	}
+	if json.Unmarshal(answer, &envelope) != nil {
+		return ""
+	}
+	for _, part := range envelope.Data {
+		if part != nil {
+			return ""
+		}
+	}
+	return gqlErrors(envelope.Errors)
 }
 
 // loggedHeaders is a copy of a request's headers that is safe to log: the ones

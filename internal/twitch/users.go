@@ -2,6 +2,7 @@ package twitch
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -56,6 +57,8 @@ func (t *Client) GetUserByID(channelID string) (*TwitchUserIdentity, error) {
 	}, nil
 }
 
+// GetChannelID returns ErrChannelNotFound when Twitch knows no such login, and
+// another error when it could not say.
 func (t *Client) GetChannelID(login string) (string, error) {
 	op := twitchapi.GQLOperations.GetIDFromLogin.With(map[string]interface{}{"login": domain.LoginKey(login)})
 	resp, err := t.PostGQL(op)
@@ -66,7 +69,7 @@ func (t *Client) GetChannelID(login string) (string, error) {
 	if s, ok := user.(string); ok && s != "" {
 		return s, nil
 	}
-	return "", fmt.Errorf("user %s not found", login)
+	return "", fmt.Errorf("user not found: %w", ErrChannelNotFound)
 }
 
 func (t *Client) GetFollowers(limit int, order domain.FollowersOrder) ([]string, error) {
@@ -75,7 +78,7 @@ func (t *Client) GetFollowers(limit int, order domain.FollowersOrder) ([]string,
 		"order": string(order),
 	})
 	var follows []string
-	_, err := t.eachEdge(op, "data.user.follows", func(edge map[string]interface{}) (bool, error) {
+	end, err := t.eachEdge(op, "data.user.follows", func(edge map[string]interface{}) (bool, error) {
 		node, _ := edge["node"].(map[string]interface{})
 		if login, _ := node["login"].(string); login != "" {
 			follows = append(follows, domain.LoginKey(login))
@@ -84,6 +87,14 @@ func (t *Client) GetFollowers(limit int, order domain.FollowersOrder) ([]string,
 	})
 	if err != nil {
 		return nil, err
+	}
+	switch end {
+	case pagesMissing:
+		return nil, errors.New("Twitch's answer has no list of followed channels")
+	case pagesCutShort:
+		if t.logger != nil {
+			t.logger.Errorf("Twitch cut the list of followed channels short: %d loaded, some are missing", len(follows))
+		}
 	}
 	return follows, nil
 }

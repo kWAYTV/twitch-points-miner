@@ -347,7 +347,7 @@ func TestMiner_streakRecovery(t *testing.T) {
 		stop := make(chan struct{})
 		close(stop)
 
-		h.miner.streakRecovery([]*domain.Streamer{alice}, stop)
+		h.miner.streakRecovery(mining(alice), stop)
 
 		if want := []string{"alice"}; !reflect.DeepEqual(h.twitch.Recoveries, want) {
 			t.Errorf("recoveries = %q, want %q", h.twitch.Recoveries, want)

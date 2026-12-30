@@ -113,7 +113,9 @@ func (t *Client) ClaimAllDropsFromInventoryWithStatuses() ([]ClaimedDrop, []Drop
 				RequiredValue:       status.RequiredValue,
 				AccountNotConnected: !answer.accountConnected,
 			})
-			t.pause(time.Duration(random.Int(5, 10)) * time.Second)
+			if t.pause(time.Duration(random.Int(5, 10))*time.Second) != nil {
+				break
+			}
 		}
 	}
 	return claimedDrops, statuses, claimErr

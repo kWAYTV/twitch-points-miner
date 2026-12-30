@@ -39,7 +39,9 @@ func (r *streakRecovery) watchClip(node map[string]interface{}) (saved, settled 
 	if err := r.client.sendSpadePayload(spadeTrackURL, r.streamer.Username, payload); err != nil {
 		return false, false, fmt.Errorf("video-play post failed for channel %s: %v", r.streamer.ChannelID, err)
 	}
-	r.client.pause(5 * time.Second)
+	if err := r.client.pause(5 * time.Second); err != nil {
+		return false, false, err
+	}
 	eventProps["platform"] = "web"
 	eventProps["seconds_after_play"] = 5
 	eventProps["vod_timestamp"] = 4.9
@@ -77,12 +79,16 @@ func (r *streakRecovery) watchVOD(node map[string]interface{}) (saved, settled b
 		if err := r.client.sendSpadePayload(spadeTrackURL, r.streamer.Username, payload); err != nil {
 			return false, false, fmt.Errorf("minute-watched post failed for channel %s: %v", r.streamer.ChannelID, err)
 		}
-		r.client.pause(5 * time.Second)
+		if err := r.client.pause(5 * time.Second); err != nil {
+			return false, false, err
+		}
 		saved, settled, err := r.checkSettled()
 		if err != nil || settled {
 			return saved, settled, err
 		}
-		r.client.pause(55 * time.Second)
+		if err := r.client.pause(55 * time.Second); err != nil {
+			return false, false, err
+		}
 	}
 	return false, false, nil
 }

@@ -63,7 +63,9 @@ func (t *Client) RecoverStreak(streamer *domain.Streamer) (bool, error) {
 			return saved, err
 		}
 	}
-	r.waitForExpiryRefresh()
+	if err := r.waitForExpiryRefresh(); err != nil {
+		return false, err
+	}
 
 	after, err := r.loadRewardList()
 	if err != nil {
@@ -110,10 +112,11 @@ func (r *streakRecovery) checkSettled() (saved, settled bool, err error) {
 
 // waitForExpiryRefresh gives Twitch a moment to refresh the streak expiry after
 // clips were watched and no vod was.
-func (r *streakRecovery) waitForExpiryRefresh() {
+func (r *streakRecovery) waitForExpiryRefresh() error {
 	if wait := expiryRefreshWait(r.clips, r.vods); wait > 0 {
-		r.client.pause(wait)
+		return r.client.pause(wait)
 	}
+	return nil
 }
 
 // expiryRefreshWait is how long to wait before the last streak check: nothing

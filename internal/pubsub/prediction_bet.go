@@ -120,7 +120,7 @@ func (p *Client) logSkippedBet(streamer *domain.Streamer, skipped skippedBet) {
 // deductStake takes the stake off the balance right away. The payout or refund
 // arrives later as a points event.
 func (p *Client) deductStake(streamer *domain.Streamer, stake int) {
-	if stake <= 0 || p.streamerMap[streamer.ChannelID] != streamer {
+	if stake <= 0 || p.streamer(streamer.ChannelID) != streamer {
 		return
 	}
 	if p.onGain != nil {

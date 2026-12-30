@@ -16,10 +16,21 @@ func (t *Client) LoadChannelPointsContext(streamer *domain.Streamer) (int, error
 	}
 	name := t.anonymizer.Shown(streamer)
 	channel := resp.Data.Community.Channel
+	if reason := gqlErrors(resp.Errors); reason != "" && (channel == nil || channel.Self == nil) {
+		return 0, fmt.Errorf("no balance for %s: %s", name, reason)
+	}
 	if channel == nil {
 		return 0, fmt.Errorf("channel missing for %s: %w", name, ErrChannelNotFound)
 	}
+	if channel.Self == nil || (channel.Self.CommunityPoints == nil && channel.CommunityPointsSettings.IsEnabled) {
+		return 0, fmt.Errorf("no balance for %s in Twitch's answer", name)
+	}
 	pointsData := channel.Self.CommunityPoints
+	if pointsData == nil {
+		// Channel points are off on this channel.
+		streamer.ChannelPoints, streamer.ActiveMultipliers = 0, nil
+		return 0, nil
+	}
 	balance := pointsData.Balance
 	streamer.ChannelPoints = balance
 	if len(pointsData.ActiveMultipliers) > 0 {

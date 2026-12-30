@@ -118,11 +118,6 @@ func (l *Logger) Errorf(format string, args ...interface{}) {
 	l.log("ERROR", "", format, args...)
 }
 
-func (l *Logger) Fatalf(format string, args ...interface{}) {
-	l.log("ERROR", "", format, args...)
-	os.Exit(1)
-}
-
 func (l *Logger) EmojiPrintf(emoji, format string, args ...interface{}) {
 	l.log("INFO", emoji, format, args...)
 }

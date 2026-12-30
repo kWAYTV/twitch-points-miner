@@ -329,7 +329,7 @@ func TestMiner_minuteWatcher(t *testing.T) {
 		stop := make(chan struct{})
 		close(stop)
 
-		h.miner.minuteWatcher([]*domain.Streamer{alice}, stop)
+		h.miner.minuteWatcher(mining(alice), stop)
 
 		if h.twitch.MinutesWatched != nil {
 			t.Errorf("minutes watched = %q, want none", h.twitch.MinutesWatched)

@@ -65,11 +65,11 @@ func (m *Miner) analyticsRecordPoint(streamer *domain.Streamer, delta int, reaso
 
 // analyticsSnapshotter records every streamer's balance and online state now and
 // then every five minutes, catching changes that never pass through logPointsDelta.
-func (m *Miner) analyticsSnapshotter(streamers []*domain.Streamer, stop <-chan struct{}) {
+func (m *Miner) analyticsSnapshotter(streamers func() []*domain.Streamer, stop <-chan struct{}) {
 	ticker := time.NewTicker(analyticsSnapshotInterval)
 	defer ticker.Stop()
 	for {
-		m.recordAnalyticsSnapshots(streamers)
+		m.recordAnalyticsSnapshots(streamers())
 		select {
 		case <-stop:
 			return

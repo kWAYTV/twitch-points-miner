@@ -32,13 +32,16 @@ type Miner struct {
 	startedAt         time.Time
 	twitch            twitchAPI
 	clock             func() time.Time
-	streamers         []*domain.Streamer
-	initialPoints     map[string]int
-	initialPointsMu   sync.Mutex
-	startingUp        atomic.Bool
+	roster            *roster
+	// late is the streamers that could not be looked up yet.
+	late            []target
+	initialPoints   map[string]int
+	initialPointsMu sync.Mutex
+	startingUp      atomic.Bool
 	// stop ends the session's loops once it is closed; work counts them.
-	stop chan struct{}
-	work stoppable.Group
+	stop     chan struct{}
+	stopOnce sync.Once
+	work     stoppable.Group
 	// restart ends the session when it is closed; nil never does.
 	restart             <-chan struct{}
 	watchPriorities     []watchPriority
@@ -85,15 +88,16 @@ type Options struct {
 	Restart <-chan struct{}
 }
 
-// New returns a Miner that is ready to Mine. It does not contact Twitch yet.
-func New(options Options) *Miner {
+// New returns a Miner that is ready to Mine and writes to logger. It does not
+// contact Twitch yet.
+func New(options Options, logger *logging.Logger) *Miner {
 	options.StreamerSettings.Default()
 	gamePriority := normalizeNames(options.GamePriority)
 	m := &Miner{
 		Username:            options.Username,
 		StreamerSettings:    options.StreamerSettings,
 		StreamerOverrides:   options.StreamerOverrides,
-		logger:              logging.NewLogger(options.Logger, options.Username),
+		logger:              logger,
 		initialPoints:       make(map[string]int),
 		watchPriorities:     parseWatchPriorities(options.WatchPriority),
 		streamerExclusions:  nameSet(normalizeNames(options.StreamersExclude)),
@@ -131,15 +135,16 @@ func (m *Miner) chatToken() string {
 	return m.twitch.ChatToken()
 }
 
-// Mine runs the miner for an explicit list of streamers. It returns only
-// when Options.Restart ends the session; a signal ends the program.
-func (m *Miner) Mine(streamers []string) {
-	m.run(streamers, false, domain.FollowersOrderASC)
+// Mine runs the miner for an explicit list of streamers. It returns an error
+// when the session could not start, and otherwise only once Options.Restart
+// ends the session; a signal ends the program. A Miner runs one session.
+func (m *Miner) Mine(streamers []string) error {
+	return m.run(streamers, false, domain.FollowersOrderASC)
 }
 
 // MineFollowers runs the miner using the follower list.
-func (m *Miner) MineFollowers(order domain.FollowersOrder) {
-	m.run(nil, true, order)
+func (m *Miner) MineFollowers(order domain.FollowersOrder) error {
+	return m.run(nil, true, order)
 }
 
 func (m *Miner) filterExcludedTargets(targets []string) ([]string, int) {

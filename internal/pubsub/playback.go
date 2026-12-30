@@ -11,8 +11,8 @@ func (p *Client) processPlaybackMessage(topic string, payload map[string]interfa
 	if channelID == "" {
 		return nil
 	}
-	streamer, ok := p.streamerMap[channelID]
-	if !ok {
+	streamer := p.streamer(channelID)
+	if streamer == nil {
 		return nil
 	}
 	if p.onPresence == nil {
