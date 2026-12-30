@@ -135,26 +135,31 @@ func (s *Store) appendLine(file string, v interface{}) {
 }
 
 func (s *Store) writeLine(path string, line []byte) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o644)
+	if !s.whole[path] && endsMidLine(path) {
+		line = append([]byte{'\n'}, line...)
+	}
+	// Opened for writing only: with reading as well, Windows takes many times
+	// as long for each line.
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	if !s.whole[path] {
-		if endsMidLine(f) {
-			line = append([]byte{'\n'}, line...)
-		}
-		s.whole[path] = true
-	}
 	if _, err := f.Write(line); err != nil {
 		// Part of it may have been written.
 		delete(s.whole, path)
 		return err
 	}
+	s.whole[path] = true
 	return nil
 }
 
-func endsMidLine(f *os.File) bool {
+func endsMidLine(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
 	info, err := f.Stat()
 	if err != nil || info.Size() == 0 {
 		return false
