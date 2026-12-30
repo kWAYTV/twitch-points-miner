@@ -23,7 +23,7 @@ func (p *Client) placePrediction(eventID string) {
 	// The bet is noted before it is sent: a session or a program that starts
 	// while the answer is under way must not send it again.
 	if err := p.bets.Send(event.Sent(p.env.now())); err != nil {
-		p.logger.Errorf("could not save the bet for %s, so a restart may repeat it: %v", p.anonymizer.Shown(event.Streamer), err)
+		p.logger.Errorf("could not save the bet for %s, so a restart may repeat it: %v", p.anonymizer.Shown(event.Streamer), p.anonymizer.WithoutPaths(err))
 	}
 	if p.stopped() {
 		p.bets.Withdraw(eventID)
@@ -84,14 +84,17 @@ func (p *Client) confirmedMeanwhile(eventID string) bool {
 	return false
 }
 
-// betPlaced records that Twitch took a bet.
+// betPlaced records that Twitch took a bet. After a reload both the session that
+// sent it and the next one can hear so; the first to hear records it.
 func (p *Client) betPlaced(event *prediction.Event) {
 	p.predMu.Lock()
 	if followed := p.predictions[event.EventID]; followed != nil {
 		followed.Bet = prediction.BetPlaced
 	}
 	p.predMu.Unlock()
-	p.bets.Placed(event.EventID)
+	if !p.bets.Placed(event.EventID) {
+		return
+	}
 	p.deductStake(event.Streamer, event.Decision.Amount)
 	p.logPlacedBet(event)
 }

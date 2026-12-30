@@ -161,6 +161,24 @@ func TestClient_stopped(t *testing.T) {
 	})
 }
 
+// The bet outlives its session, and the next one hears that Twitch took it
+// before the answer reaches the first.
+func TestClient_betAnsweredAfterAReload(t *testing.T) {
+	bets := prediction.NewLedger("")
+	first := betDue(t, world{streamers: bettors(), bets: bets})
+	var second *harness
+	first.account.OnBet = func() {
+		second = setup(world{streamers: bettors(), bets: bets})
+		second.receive(t, "predictions-user-v1.999", betMade)
+	}
+
+	first.timers[0].fire()
+
+	if got := len(first.gains) + len(second.gains); got != 1 {
+		t.Errorf("the stake was taken off %d times, want once", got)
+	}
+}
+
 func TestClient_betMadeByHand(t *testing.T) {
 	h := betDue(t, world{streamers: bettors()})
 

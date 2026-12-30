@@ -63,10 +63,10 @@ func OpenLedger(path string) (*Ledger, error) {
 	}
 	var saved ledgerFile
 	if err := json.Unmarshal(raw, &saved); err != nil {
-		return ledger, fmt.Errorf("%s: %w", path, err)
+		return ledger, &fs.PathError{Op: "read", Path: path, Err: err}
 	}
 	if saved.Version != ledgerVersion {
-		return ledger, fmt.Errorf("%s: unknown version %d", path, saved.Version)
+		return ledger, &fs.PathError{Op: "read", Path: path, Err: fmt.Errorf("unknown version %d", saved.Version)}
 	}
 	if saved.Events != nil {
 		ledger.entries = saved.Events
@@ -99,19 +99,24 @@ func (l *Ledger) Withdraw(eventID string) {
 	_ = l.save()
 }
 
-// Placed notes that Twitch took a bet.
-func (l *Ledger) Placed(eventID string) {
+// Placed notes that Twitch took a bet. It reports false when that was noted
+// before.
+func (l *Ledger) Placed(eventID string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	entry := l.entries[eventID]
-	if entry.Bet == nil || entry.Bet.Placed {
-		return
+	if entry.Bet == nil {
+		return true
+	}
+	if entry.Bet.Placed {
+		return false
 	}
 	placed := *entry.Bet
 	placed.Placed = true
 	entry.Bet = &placed
 	l.entries[eventID] = entry
 	_ = l.save()
+	return true
 }
 
 // Close stops waiting for an event's result and keeps the event from being

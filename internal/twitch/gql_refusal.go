@@ -1,7 +1,10 @@
 package twitch
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/http"
 	"strings"
 
 	"github.com/kWAYTV/twitch-points-miner/internal/jsonvalue"
@@ -35,8 +38,8 @@ func (t *Client) mutate(op twitchapi.GQLPersistedOperation, field string) error 
 }
 
 // gqlErrors words the "errors" of a GQL answer, or returns "" when it has none.
-func gqlErrors(errors interface{}) string {
-	list, _ := errors.([]interface{})
+func gqlErrors(raw interface{}) string {
+	list, _ := raw.([]interface{})
 	var messages []string
 	for _, raw := range list {
 		entry, _ := raw.(map[string]interface{})
@@ -63,4 +66,29 @@ func refusalReason(refusal interface{}) string {
 		}
 	}
 	return fmt.Sprint(refusal)
+}
+
+// statusError is an HTTP status in place of an answer.
+type statusError struct {
+	operation string
+	status    int
+}
+
+func (e statusError) Error() string {
+	return fmt.Sprintf("GQL %s: Twitch answered with status %d", e.operation, e.status)
+}
+
+// notCarriedOut reports whether an operation that failed certainly changed
+// nothing: Twitch turned it down, or was never reached. After an outage or a
+// timeout nobody knows.
+func notCarriedOut(err error) bool {
+	if errors.As(err, new(refusedError)) {
+		return true
+	}
+	var answer statusError
+	if errors.As(err, &answer) {
+		return answer.status >= 400 && answer.status < 500 && answer.status != http.StatusRequestTimeout
+	}
+	var network *net.OpError
+	return errors.As(err, &network) && network.Op == "dial"
 }

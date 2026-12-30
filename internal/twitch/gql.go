@@ -49,7 +49,7 @@ func (t *Client) PostGQLDecode(payload interface{}, out interface{}) error {
 	t.noteLogin(resp.StatusCode)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		_, _ = io.Copy(io.Discard, resp.Body)
-		return fmt.Errorf("GQL %s: Twitch answered with status %d", operationLabel(payload, false), resp.StatusCode)
+		return statusError{operationLabel(payload, false), resp.StatusCode}
 	}
 
 	respBody, err := io.ReadAll(resp.Body)

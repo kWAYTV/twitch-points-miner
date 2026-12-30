@@ -26,7 +26,7 @@ func (t *Client) MakePrediction(event *prediction.Event) error {
 		},
 	})
 	err := t.mutate(op, "makePrediction")
-	if errors.As(err, new(refusedError)) {
+	if notCarriedOut(err) {
 		return prediction.RefusedError{Err: err}
 	}
 	return err
