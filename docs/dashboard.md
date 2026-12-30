@@ -64,3 +64,30 @@ The page reads four endpoints, which you can use yourself. The **JSON** link at 
 | `GET /api/overview?range=24h` | The total balance of all streamers as a series, and each streamer's balance with its change in the range, the largest gain first. `range` as below. |
 | `GET /api/bets` | How each bet strategy has done over every settled bet, and the 50 newest bets with the figures they were decided from. |
 | `GET /api/streamer/{name}?range=24h` | One streamer's balance series and events. `range` is `24h` (default), `7d`, `30d` or `all`. |
+
+## Metrics
+
+`GET /metrics` returns the same figures for monitoring tools, in the Prometheus text format. Prometheus reads it directly, and an OpenTelemetry Collector through its `prometheus` receiver:
+
+```yaml
+receivers:
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: twitch-miner
+          scrape_interval: 60s
+          static_configs:
+            - targets: ["localhost:5000"]
+```
+
+| Metric | Labels | Is |
+|---|---|---|
+| `twitch_miner_channel_points` | `channel` | The balance. |
+| `twitch_miner_channel_session_points` | `channel` | How far the balance moved since the miner started. |
+| `twitch_miner_channel_online` | `channel` | 1 while the channel is live. |
+| `twitch_miner_channel_watching` | `channel` | 1 while the miner is watching the channel. |
+| `twitch_miner_bets_total` | `strategy`, `result` | Settled bets; `result` is `win`, `lose` or `refund`. |
+| `twitch_miner_bets_staked_points_total` | `strategy` | Points staked on settled bets. |
+| `twitch_miner_bets_net_points` | `strategy` | Points won minus points lost on bets. |
+
+A tool that reaches the miner under a domain name needs that name in `allowed_hosts`, as above.
