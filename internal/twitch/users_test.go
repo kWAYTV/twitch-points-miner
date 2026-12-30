@@ -82,7 +82,7 @@ func TestClient_GetUserByID(t *testing.T) {
 		if !errors.Is(err, ErrChannelNotFound) {
 			t.Errorf("GetUserByID error = %v, want it to wrap ErrChannelNotFound", err)
 		}
-		if want := "channel id 123456 not found: channel not found"; errorText(err) != want {
+		if want := "channel id not found: channel not found"; errorText(err) != want {
 			t.Errorf("GetUserByID error = %v, want %s", err, want)
 		}
 		if user != nil {

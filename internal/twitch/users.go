@@ -33,7 +33,7 @@ func (t *Client) GetUserByID(channelID string) (*TwitchUserIdentity, error) {
 
 	resp, err := t.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, t.withoutAddress(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -46,7 +46,7 @@ func (t *Client) GetUserByID(channelID string) (*TwitchUserIdentity, error) {
 		return nil, err
 	}
 	if len(out.Data) == 0 {
-		return nil, fmt.Errorf("channel id %s not found: %w", channelID, ErrChannelNotFound)
+		return nil, fmt.Errorf("channel id not found: %w", ErrChannelNotFound)
 	}
 
 	user := out.Data[0]
