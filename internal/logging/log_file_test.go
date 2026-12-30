@@ -75,8 +75,8 @@ func TestDualWriter_Write(t *testing.T) {
 		if got, want := (written{n, errText(err)}), (written{0, "disk full"}); got != want {
 			t.Errorf("Write = %+v, want %+v", got, want)
 		}
-		if got := file.String(); got != "" {
-			t.Errorf("file holds %q, want nothing", got)
+		if got, want := file.String(), "hello\n"; got != want {
+			t.Errorf("file holds %q, want %q", got, want)
 		}
 	})
 

@@ -31,10 +31,8 @@ func setupSaving(t *testing.T, settings LoggerSettings, username string) (*Logge
 	t.Helper()
 	dir := t.TempDir()
 	console := &bytes.Buffer{}
-	logger, file := newLogger(console, filepath.Join(dir, "log"), settings, username, func() time.Time { return now })
-	if file != nil {
-		t.Cleanup(func() { _ = file.Close() })
-	}
+	logger := newLogger(console, filepath.Join(dir, "log"), settings, username, func() time.Time { return now })
+	t.Cleanup(logger.Close)
 	return logger, console, dir
 }
 
@@ -131,8 +129,8 @@ func TestNewLogger(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "log", "tester.log"), []byte("an earlier line\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		logger, file := newLogger(&bytes.Buffer{}, filepath.Join(dir, "log"), LoggerSettings{Save: true}, "tester", func() time.Time { return now })
-		t.Cleanup(func() { _ = file.Close() })
+		logger := newLogger(&bytes.Buffer{}, filepath.Join(dir, "log"), LoggerSettings{Save: true}, "tester", func() time.Time { return now })
+		t.Cleanup(logger.Close)
 
 		logger.Printf("hello")
 
@@ -147,7 +145,7 @@ func TestNewLogger(t *testing.T) {
 			t.Fatal(err)
 		}
 		console := &bytes.Buffer{}
-		logger, _ := newLogger(console, filepath.Join(dir, "log"), LoggerSettings{Save: true}, "tester", func() time.Time { return now })
+		logger := newLogger(console, filepath.Join(dir, "log"), LoggerSettings{Save: true}, "tester", func() time.Time { return now })
 
 		logger.Printf("hello")
 
