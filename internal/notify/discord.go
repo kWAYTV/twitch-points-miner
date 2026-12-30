@@ -14,7 +14,8 @@ import (
 )
 
 // markdownEscaper neutralises Discord's formatting characters, so a streamer
-// called d0cc_tv or a chat message with asterisks is shown as written.
+// called d0cc_tv or a chat message with asterisks is shown as written, and
+// nobody in a chat can hide where a link goes.
 var markdownEscaper = strings.NewReplacer(
 	`\`, `\\`,
 	`*`, `\*`,
@@ -23,6 +24,8 @@ var markdownEscaper = strings.NewReplacer(
 	"`", "\\`",
 	`|`, `\|`,
 	`>`, `\>`,
+	`[`, `\[`,
+	`]`, `\]`,
 )
 
 type DiscordSettings struct {
