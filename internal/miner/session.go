@@ -71,13 +71,13 @@ func (m *Miner) run(streamers []string, useFollowers bool, order domain.Follower
 
 	// background loops
 	if claimDropsEnabled {
-		go dropClaimer.Run(m.stop, m.human)
+		m.work.Go(func() { dropClaimer.Run(m.stop, m.human) })
 	}
-	go m.contextRefresher(streamerObjs, m.stop)
-	go m.minuteWatcher(streamerObjs, m.stop)
-	go m.startPubSub(tw, streamerObjs, m.stop)
-	go m.streakRecovery(streamerObjs, m.stop)
-	go m.analyticsSnapshotter(streamerObjs, m.stop)
+	m.work.Go(func() { m.contextRefresher(streamerObjs, m.stop) })
+	m.work.Go(func() { m.minuteWatcher(streamerObjs, m.stop) })
+	m.work.Go(func() { m.runPubSub(tw, streamerObjs, m.stop) })
+	m.work.Go(func() { m.streakRecovery(streamerObjs, m.stop) })
+	m.work.Go(func() { m.analyticsSnapshotter(streamerObjs, m.stop) })
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
@@ -90,7 +90,17 @@ func (m *Miner) run(streamers []string, useFollowers bool, order domain.Follower
 	}
 }
 
-func (m *Miner) startPubSub(tw *twitch.Client, streamers []*domain.Streamer, stop <-chan struct{}) {
+// sessionEndLimit is how long the end of a session waits for what is still
+// under way, such as a bet that was just sent. Docker kills a container ten
+// seconds after asking it to stop.
+const sessionEndLimit = 5 * time.Second
+
+// runPubSub answers what Twitch announces until the session ends.
+func (m *Miner) runPubSub(tw *twitch.Client, streamers []*domain.Streamer, stop <-chan struct{}) {
+	bets, err := betLedger(betLedgerPathFor(m.Username))
+	if err != nil {
+		m.logger.Errorf("could not read the bets of the last run, so their results will be missed: %v", err)
+	}
 	client := pubsub.NewClient(
 		tw,
 		m.logger,
@@ -102,8 +112,11 @@ func (m *Miner) startPubSub(tw *twitch.Client, streamers []*domain.Streamer, sto
 			BetSettled: recordSettledBet,
 		},
 		m.human,
+		bets,
 	)
 	client.Start(stop)
+	<-stop
+	client.Finish(sessionEndLimit)
 }
 
 // shutdown ends the session and the program.
@@ -112,14 +125,16 @@ func (m *Miner) shutdown(sessionID string) {
 	os.Exit(0)
 }
 
-// endSession stops everything the session started, reports how it went and
-// leaves the chats. The program keeps running.
+// endSession stops everything the session started, waits a little for what is
+// under way, reports how it went and leaves the chats. The program keeps
+// running.
 func (m *Miner) endSession(sessionID string) {
 	select {
 	case <-m.stop:
 	default:
 		close(m.stop)
 	}
+	m.work.End(sessionEndLimit)
 	fmt.Println()
 	fmt.Println()
 	fmt.Println()

@@ -11,6 +11,7 @@ import (
 	"github.com/kWAYTV/twitch-points-miner/internal/humanize"
 	"github.com/kWAYTV/twitch-points-miner/internal/logging"
 	"github.com/kWAYTV/twitch-points-miner/internal/privacy"
+	"github.com/kWAYTV/twitch-points-miner/internal/stoppable"
 	"github.com/kWAYTV/twitch-points-miner/internal/streak"
 )
 
@@ -35,7 +36,9 @@ type Miner struct {
 	initialPoints     map[string]int
 	initialPointsMu   sync.Mutex
 	startingUp        atomic.Bool
-	stop              chan struct{}
+	// stop ends the session's loops once it is closed; work counts them.
+	stop chan struct{}
+	work stoppable.Group
 	// restart ends the session when it is closed; nil never does.
 	restart             <-chan struct{}
 	watchPriorities     []watchPriority

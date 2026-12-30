@@ -80,7 +80,9 @@ The stake is subtracted from the balance the miner shows as soon as the bet is p
 
 ## When the bet is placed
 
-A prediction that is already open when the miner starts is picked up from its next update and bet on in the time that is left. One you already bet on yourself, from the site or another session, is left alone.
+A prediction that is already open when the miner starts is picked up from its next update and bet on in the time that is left. One you already bet on yourself, from the site or another session, is left alone, also when you bet while the miner is still waiting to.
+
+An event is bet on once, even when the miner restarts or picks up a changed config in between: bets whose result is not known yet are saved to `log/open_bets.<username>.json`, and their results are recorded by the next session. A result Twitch has not sent after 25 hours is logged as unknown.
 
 By default the bet is placed three quarters of the way through the window, give or take a tenth of the window with [`humanize`](configuration.md#humanize) on. Later is better informed, because the figures are read when the bet is placed, but a channel can close betting before the window ends, and a bet left for the last seconds is then never placed (`Skip bet ...: event status is LOCKED`).
 
@@ -119,8 +121,8 @@ Older versions bet six seconds before the end. A config from one of them is move
 |---|---|
 | `BET_START` | A prediction opened and the bet is scheduled. |
 | `BET_FILTERS` | The bet was skipped by a filter, by `minimum_points`, or because the stake was under Twitch's minimum. |
-| `BET_GENERAL` | The bet was skipped for another reason, such as no outcome matching the strategy. |
-| `BET_FAILED` | Twitch rejected the bet. |
+| `BET_GENERAL` | The bet was skipped for another reason, such as no outcome matching the strategy, or the result of a bet never came. |
+| `BET_FAILED` | Twitch rejected the bet, or never answered. When it took the bet all the same, the bet and its result follow. |
 | `BET_WIN`, `BET_LOSE`, `BET_REFUND` | The result. |
 
 These can be sent to Discord, Telegram or Matrix: see [notifications](notifications.md).
