@@ -40,8 +40,8 @@ type updater struct {
 	goos        string
 	arch        string
 	logf        func(format string, args ...interface{})
-	// install swaps the downloaded file in and starts it, and reports whether
-	// the running program should now exit.
+	// install moves the downloaded file into place and starts it, and reports
+	// whether the running program should now exit.
 	install func(exePath, newPath string) (bool, error)
 }
 
@@ -79,10 +79,21 @@ func (u updater) run() (bool, error) {
 	}
 
 	u.logf("auto-update: found newer version %s (asset %s)", release.TagName, asset.Name)
+	checksum, err := publishedChecksum(release.Assets, asset.Name)
+	if err != nil {
+		return false, fmt.Errorf("verify update: %w", err)
+	}
 	tempPath, err := downloadAsset(asset.BrowserDownloadURL, filepath.Dir(u.exePath), u.logf)
 	if err != nil {
 		return false, fmt.Errorf("download update: %w", err)
 	}
 
+	// Once installed the file is no longer there under this name.
+	defer os.Remove(tempPath)
+	if err := verifyChecksum(tempPath, checksum); err != nil {
+		return false, fmt.Errorf("verify update: %w", err)
+	}
+
+	u.logf("auto-update: installing %s and restarting", release.TagName)
 	return u.install(u.exePath, tempPath)
 }

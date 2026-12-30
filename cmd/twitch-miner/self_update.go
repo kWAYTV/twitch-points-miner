@@ -18,9 +18,6 @@ func installedUpdate(cfg config) bool {
 	if err != nil {
 		log.Printf("auto-update failed: %v", err)
 	}
-	if updated {
-		log.Printf("auto-update installed a newer version; restarting...")
-	}
 	return updated
 }
 

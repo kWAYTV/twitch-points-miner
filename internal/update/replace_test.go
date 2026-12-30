@@ -2,8 +2,11 @@ package update
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -42,7 +45,10 @@ func TestReplaceExecutable(t *testing.T) {
 		if got := readFile(t, target); got != "new binary" {
 			t.Errorf("executable holds %q, want %q", got, "new binary")
 		}
-		if got, want := filesIn(t, dir), []string{"miner"}; !reflect.DeepEqual(got, want) {
+		if got := readFile(t, target+".old"); got != "old binary" {
+			t.Errorf("backup holds %q, want %q", got, "old binary")
+		}
+		if got, want := filesIn(t, dir), []string{"miner", "miner.old"}; !reflect.DeepEqual(got, want) {
 			t.Errorf("folder holds %q, want %q", got, want)
 		}
 	})
@@ -92,4 +98,107 @@ func TestReplaceExecutable(t *testing.T) {
 			t.Errorf("download holds %q, want %q", got, "new binary")
 		}
 	})
+}
+
+// helperEnv makes this test binary act as the program being replaced.
+const helperEnv = "UPDATE_TEST_HELPER"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(helperEnv) != "" {
+		// Runs until its input is closed.
+		fmt.Println("running")
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		return
+	}
+	os.Exit(m.Run())
+}
+
+// startRunning starts a copy of this test binary at path.
+func startRunning(t *testing.T, path string) {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, program, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(path)
+	cmd.Env = append(os.Environ(), helperEnv+"=1")
+	input, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		input.Close()
+		_ = cmd.Wait()
+	})
+	if _, err := io.ReadFull(output, make([]byte, len("running"))); err != nil {
+		t.Fatalf("the program did not start: %v", err)
+	}
+}
+
+func TestReplaceExecutable_running(t *testing.T) {
+	// A folder name that means something to a Windows command line.
+	dir := filepath.Join(t.TempDir(), "R&D ^100% Górnik")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(dir, "miner.exe")
+	startRunning(t, target)
+
+	t.Run("a running program can be put back", func(t *testing.T) {
+		before := len(readFile(t, target))
+		if err := os.Rename(target, backupPath(target)); err != nil {
+			t.Fatalf("a running program can't be renamed: %v", err)
+		}
+
+		if err := restoreExecutable(target); err != nil {
+			t.Fatalf("restoreExecutable: %v", err)
+		}
+
+		if got := len(readFile(t, target)); got != before {
+			t.Errorf("executable has %d bytes, want %d as before", got, before)
+		}
+	})
+
+	t.Run("a new file over the running program", func(t *testing.T) {
+		downloaded := filepath.Join(dir, "miner-update-1")
+		writeFile(t, downloaded, "new binary")
+
+		if err := replaceExecutable(target, downloaded); err != nil {
+			t.Fatalf("replaceExecutable: %v", err)
+		}
+
+		if got := readFile(t, target); got != "new binary" {
+			t.Errorf("executable holds %q, want %q", got, "new binary")
+		}
+	})
+}
+
+func TestInstallAndRelaunch_cannotStart(t *testing.T) {
+	dir := t.TempDir()
+	target, downloaded := filepath.Join(dir, "miner.exe"), filepath.Join(dir, "miner-update-1")
+	writeFile(t, target, "old binary")
+	writeFile(t, downloaded, "this is no program")
+
+	exit, err := installAndRelaunch(target, downloaded)
+
+	if exit || err == nil {
+		t.Errorf("installAndRelaunch = %t, %v, want false and an error", exit, err)
+	}
+	if got := readFile(t, target); got != "old binary" {
+		t.Errorf("executable holds %q, want %q", got, "old binary")
+	}
 }
