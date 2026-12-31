@@ -44,6 +44,10 @@ Bonus chests, predictions and raids do not need it, so they keep working while w
 
 To stop collecting drops for a game, put it in `game_exclude`. To go after drops for some games only, list them in `game_priority`. More in [streamers and watching](streamers.md#drops).
 
+## Drops do not progress while watching
+
+Twitch counts drop minutes by the stream segments that are requested. With `"debug": true` the log shows how many were on each round, for example `Stream segments for Alice: 16 of 16 fetched`. If the first number is much lower than the second, the connection to Twitch is too slow or blocked.
+
 ## The miner stops with `invalid config`
 
 Either `config.json` is not valid JSON, and the message says where (the usual causes are a missing or trailing comma and a missing quote), or a setting has a value the miner does not know, such as a mistyped strategy, or a number that makes no sense for it. Then the message names the setting and says what it accepts:

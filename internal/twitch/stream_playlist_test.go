@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/kWAYTV/twitch-points-miner/internal/privacy"
 )
 
 func TestParseStreamPlaylist(t *testing.T) {
@@ -462,4 +464,37 @@ func TestClient_SendMinuteWatched_Playlist(t *testing.T) {
 			t.Errorf("logged %q, want %q", fake.logger.Lines, want)
 		}
 	})
+}
+
+func TestClient_SendMinuteWatched_SegmentsLogged(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		anonymise bool
+		second    reply
+		want      string
+	}{
+		{"every segment", false, code(200, ""), "Stream segments for Streamer: 3 of 3 fetched"},
+		{"time running out", false, reply{err: context.DeadlineExceeded}, "Stream segments for Streamer: 1 of 3 fetched"},
+		{"a segment that fails", false, code(503, ""), "Stream segments for Streamer: 1 of 3 fetched"},
+		{"logs anonymised", true, code(200, ""), "Stream segments for Streamer1: 3 of 3 fetched"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, fake := setupWith(t, privacy.New(tt.anonymise))
+			serveLiveStream(fake.twitch)
+			fake.twitch.serve(secondSegment, tt.second)
+			fake.logger.Debug = true
+
+			_ = client.SendMinuteWatched(newWatchedStreamer())
+
+			var got []string
+			for _, line := range fake.logger.Lines {
+				if _, text, ok := strings.Cut(line, "debug: "); ok && strings.HasPrefix(text, "Stream segments") {
+					got = append(got, text)
+				}
+			}
+			if want := []string{tt.want}; !equal(got, want) {
+				t.Errorf("logged %q, want %q; all lines: %q", got, want, fake.logger.Lines)
+			}
+		})
+	}
 }

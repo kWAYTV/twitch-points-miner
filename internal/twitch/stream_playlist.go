@@ -99,7 +99,9 @@ func (t *Client) sendWatchPlaylist(streamer *domain.Streamer) error {
 		streamer.Stream.PlaylistURL = ""
 		return err
 	}
-	if err := t.requestSegments(segments); err != nil {
+	fetched, err := t.requestSegments(segments)
+	t.debugf("Stream segments for %s: %d of %d fetched", t.anonymizer.Shown(streamer), fetched, len(segments))
+	if err != nil {
 		streamer.Stream.PlaylistURL = ""
 		return err
 	}
@@ -112,20 +114,22 @@ const segmentsTimeout = 10 * time.Second
 // requestSegments asks for every segment, as a player fetches them. Drops
 // advance by the video that is fetched, so the newest one alone is not enough.
 // Only the headers are asked for, not the video. A connection too slow for the
-// whole list still counts for the segments it got to.
-func (t *Client) requestSegments(segments []*url.URL) error {
+// whole list still counts for the segments it got to. fetched is how many that
+// were.
+func (t *Client) requestSegments(segments []*url.URL) (fetched int, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), segmentsTimeout)
 	defer cancel()
-	for i, segment := range segments {
+	for _, segment := range segments {
 		err := t.requestSegment(ctx, segment)
-		if i > 0 && errors.Is(err, context.DeadlineExceeded) {
-			return nil
+		if fetched > 0 && errors.Is(err, context.DeadlineExceeded) {
+			return fetched, nil
 		}
 		if err != nil {
-			return err
+			return fetched, err
 		}
+		fetched++
 	}
-	return nil
+	return fetched, nil
 }
 
 func (t *Client) requestSegment(ctx context.Context, segment *url.URL) error {
