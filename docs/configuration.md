@@ -79,7 +79,7 @@ Explained in [predictions](predictions.md).
 | `make_predictions` | `true` | Place predictions. |
 | `bet.strategy` | `"KELLY"` | How the outcome is chosen: `KELLY`, `SMART`, `MOST_VOTED`, `HIGH_ODDS`, `PERCENTAGE`, `SMART_MONEY`, `NUMBER_1` to `NUMBER_8`. |
 | `bet.percentage` | `5` | Percent of the balance to bet. With `KELLY`, the most it may bet. |
-| `bet.percentage_gap` | `20` | For `SMART`: how close the two most-voted outcomes must be to switch to the highest odds. |
+| `bet.percentage_gap` | `20` | For `SMART`: how close the two most-voted outcomes must be to pick the one of them with the higher odds. |
 | `bet.max_points` | `50000` | Most points placed on one bet. |
 | `bet.minimum_points` | `0` | Do not bet while the balance is at or below this. |
 | `bet.stealth_mode` | `false` | Keep the stake under the highest bet on the outcome. |

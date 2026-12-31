@@ -26,7 +26,7 @@ All settings below live under `bet`. They can be changed for one streamer under 
 | Strategy | Picks |
 |---|---|
 | `KELLY` | The outcome the pool underprices, and only when there is one. Default. See [the Kelly strategy](#the-kelly-strategy). |
-| `SMART` | The outcome most people voted for. If the two most-voted outcomes are closer than `percentage_gap` percentage points, the one with the highest odds instead. |
+| `SMART` | The outcome most people voted for. If the two most-voted outcomes are closer than `percentage_gap` percentage points, the one of those two with the higher odds instead. |
 | `MOST_VOTED` | The outcome with the most voters. |
 | `HIGH_ODDS` | The outcome with the highest odds (the biggest payout, the least likely). |
 | `PERCENTAGE` | The outcome with the highest odds percentage. |
