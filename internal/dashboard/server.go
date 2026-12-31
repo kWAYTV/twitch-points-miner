@@ -36,6 +36,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/overview", s.handleOverview)
 	mux.HandleFunc("GET /api/streamer/{name}", s.handleStreamer)
 	mux.HandleFunc("GET /api/bets", s.handleBets)
+	mux.HandleFunc("GET /metrics", s.handleMetrics)
 	return s.onlyKnownHosts(mux)
 }
 
